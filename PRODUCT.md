@@ -29,10 +29,11 @@ The owner is building MyTickets as an alternative to a ticketing service whose p
 ## Capabilities and Constraints
 
 - Organisers create events with a fixed ticket inventory and can choose membership access types.
-- Organiser registration currently creates the first organisation; its display name is required at signup and its description/image can be added later.
+- Organisers request an organisation from the public homepage at `/`, which sells MyTickets to organisers. Platform staff approve or reject each request in the platform area at `/platform`, and can suspend an organisation. The organisation's display name is required in the request; its description/image can be added later.
+- Pricing is per ticket, with no subscription. No amounts are published yet.
 - Everyone has one MyTickets account (email and password) for every organisation they join or run. Signing up from an organisation page creates that account; the organisation's own record of the person (details, membership, tokens, tickets) is made when they join, and does not automatically join a paid tier.
 - Main-page event discovery across all organisations is undecided and not part of the current page request; guests are expected to follow an organisation page link.
-- Who may create an organisation is still an open product decision.
+- Only an approved request creates an organisation; staff hold platform roles (Administrator is granted only by the default administrator account) and are invited by email.
 
 ## Brand Commitments
 

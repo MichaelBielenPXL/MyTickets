@@ -63,8 +63,12 @@ The first account you create can start an organisation and becomes its admin.
   checkout (no money moves) and a live site refuses online payments.
 - **Cards**: tapping works in Chrome on Android (Web NFC). Everywhere else staff type the card number.
   Phones only allow NFC and the camera on an `https://` address, so the real deployment needs HTTPS.
-- **Who may become an organiser**: everyone, unless `Organisations:CreatorEmails` in the API settings
-  lists the allowed email addresses.
+- **Creating an organisation**: anyone can request one from the homepage; platform staff approve it in the
+  platform area at `/platform` (tabs Requests, Organisations, Staff). Staff are invited by email to set a
+  password. Set `Platform:DefaultAdministratorEmail` (env `Platform__DefaultAdministratorEmail`): the account
+  with that email is always the platform administrator and the only one who grants or revokes Administrator.
+  `Platform:NotificationEmail` (env `Platform__NotificationEmail`) receives new organisation requests and
+  contact-form messages; if empty those emails are skipped (logged).
 - **Roles**: an admin sets members to Staff (door and bar) or Admin under Manage › Members.
 - Redis only caches rarely-changing lists (organisations, bar menu). Balances and ticket counts always
   come straight from the database.
