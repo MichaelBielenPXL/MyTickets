@@ -98,6 +98,8 @@ export function aMe(overrides: object = {}) {
     displayName: 'Olga Organiser',
     isOwner: true,
     canCreateOrganisations: true,
+    platformRole: 'None',
+    organisationRequest: null,
     memberships: [aMembership()],
     ...overrides,
   }
@@ -219,6 +221,19 @@ export function aSummary(overrides: object = {}) {
       owedCents: 0,
       targetBufferCents: 250,
     },
+    ...overrides,
+  }
+}
+
+/** An organisation request as the server reports it: waiting for a decision unless told otherwise. */
+export function anOrganisationRequest(overrides: object = {}) {
+  return {
+    id: 'request-1',
+    organisationName: 'Moonlight Society',
+    status: 'Pending',
+    decisionReason: null,
+    createdAt: '2026-11-20T10:00:00Z',
+    organisationSlug: null,
     ...overrides,
   }
 }

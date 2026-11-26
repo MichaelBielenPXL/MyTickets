@@ -17,6 +17,21 @@ export interface Membership {
   displayName: string
 }
 
+/** What MyTickets staff can do on top of using the site. */
+export type PlatformRole = 'None' | 'Staff' | 'Administrator'
+
+/** A request to start an organisation, waiting for MyTickets staff to decide on it. */
+export type OrganisationRequest = {
+  id: string
+  organisationName: string
+  status: 'Pending' | 'Approved' | 'Denied'
+  /** Why it was denied. */
+  decisionReason: string | null
+  createdAt: string
+  /** The page of the organisation, once approved. */
+  organisationSlug: string | null
+}
+
 /** The MyTickets account this browser is signed in with. */
 export interface Me {
   id: string
@@ -24,7 +39,11 @@ export interface Me {
   displayName: string
   /** Runs at least one organisation. */
   isOwner: boolean
+  /** Signed in and not already waiting on a request. */
   canCreateOrganisations: boolean
+  platformRole: PlatformRole
+  /** Their latest request to start an organisation. */
+  organisationRequest: OrganisationRequest | null
   /** Their record at each organisation they joined or run. */
   memberships: Membership[]
 }
@@ -42,11 +61,19 @@ export interface Credentials {
   organisationSlug?: string
   /** Creating an account: agreed to the terms of service and privacy policy. Required by the server. */
   acceptTerms?: boolean
+  /** Organiser sign-up: what kind of organisation, how many events a year, and anything else to tell us. */
+  kind?: string
+  expectedEventsPerYear?: number
+  message?: string
+  /** The language of the emails about the request. */
+  language?: string
 }
 
 export interface AuthResult {
   id: string
   email?: string
   displayName?: string
-  organisationSlug?: string
+  organisationSlug?: string | null
+  /** Organiser sign-up: the request filed for their organisation. */
+  request?: Pick<OrganisationRequest, 'id' | 'organisationName' | 'status'>
 }

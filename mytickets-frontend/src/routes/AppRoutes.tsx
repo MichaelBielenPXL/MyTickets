@@ -5,7 +5,14 @@ import { AuthPage, ForgotPasswordPage, ResetPasswordPage } from '@/features/auth
 import { CardLinkPage, CardsPage } from '@/features/cards'
 import { EventPage } from '@/features/events'
 import { LegalPage } from '@/features/legal'
-import { HomePage, JoinPage, OrganisationPage, ProfilePage, StartPage } from '@/features/organisations'
+import {
+  HomePage,
+  JoinPage,
+  OrganisationPage,
+  ProfilePage,
+  RequestReceivedPage,
+  StartPage,
+} from '@/features/organisations'
 import { CheckoutPage } from '@/features/payments'
 import { StaffPage, TillPage } from '@/features/staff'
 import { TicketsPage } from '@/features/tickets'
@@ -37,6 +44,7 @@ export function AppRoutes() {
       <Route element={<AppShell />}>
         <Route path="/" element={<StartPage />} />
         <Route path="/discover" element={<HomePage />} />
+        <Route path="/request-received" element={<RequestReceivedPage />} />
         <Route path="/:slug/join" element={<JoinPage />} />
         <Route path="/:slug/profile" element={<ProfilePage />} />
         <Route path="/:slug/tickets" element={<TicketsPage />} />
