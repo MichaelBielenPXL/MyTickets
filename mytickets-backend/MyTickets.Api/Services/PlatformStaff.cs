@@ -59,16 +59,17 @@ public class PlatformStaff(PlatformDbContext platform, PlatformRoles roles, Pass
 
     public async Task<Row> SetRoleAsync(Account actor, Guid accountId, PlatformRole? role)
     {
-        if (role is null) throw AppProblem.BadRequest("Choose a role: None, Staff or Administrator.");
+        // JSON numbers bind to the enum too, undefined ones included (3 would outrank Administrator), so check the value.
+        if (role is not { } wanted || !Enum.IsDefined(wanted)) throw AppProblem.BadRequest("Choose a role: None, Staff or Administrator.");
         var account = await platform.Accounts.FirstOrDefaultAsync(a => a.Id == accountId) ?? throw AppProblem.NotFound("Account not found.");
         if (roles.IsDefaultAdministrator(account)) throw AppProblem.Forbidden("The default administrator can't be changed.");
 
         // Granting or taking away Administrator is the default administrator's alone.
-        var touchesAdministrator = role == PlatformRole.Administrator || account.PlatformRole == PlatformRole.Administrator;
+        var touchesAdministrator = wanted >= PlatformRole.Administrator || account.PlatformRole >= PlatformRole.Administrator;
         if (touchesAdministrator && !roles.IsDefaultAdministrator(actor))
             throw AppProblem.Forbidden("Only the default administrator can grant or remove the Administrator role.");
 
-        account.PlatformRole = role.Value;
+        account.PlatformRole = wanted;
         await platform.SaveChangesAsync();
         return RowOf(account);
     }
