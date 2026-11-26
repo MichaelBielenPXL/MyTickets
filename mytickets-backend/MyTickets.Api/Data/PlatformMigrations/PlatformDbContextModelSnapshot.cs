@@ -38,6 +38,9 @@ namespace MyTickets.Api.Data.PlatformMigrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("PlatformRole")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("TermsAcceptedAt")
                         .HasColumnType("TEXT");
 

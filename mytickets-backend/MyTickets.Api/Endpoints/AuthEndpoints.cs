@@ -116,7 +116,7 @@ public static class AuthEndpoints
         });
 
         // Who is signed in, and their record at each organisation they joined or run.
-        group.MapGet("/me", async (HttpContext http, PlatformDbContext platform, AccountService accounts, TenantScopes scopes, IConfiguration config) =>
+        group.MapGet("/me", async (HttpContext http, PlatformDbContext platform, AccountService accounts, TenantScopes scopes, IConfiguration config, PlatformRoles platformRoles) =>
         {
             var account = Sessions.AccountId(http) is { } accountId ? await accounts.FindAsync(accountId) : null;
             if (account is null)
@@ -145,6 +145,7 @@ public static class AuthEndpoints
                 IsOwner = await platform.TenantOwners.AnyAsync(o => o.AccountId == account.Id),
                 Memberships = records.OrderBy(m => m.Name),
                 CanCreateOrganisations = OrganisationProvisioner.MayCreate(config, account.Email),
+                PlatformRole = platformRoles.Effective(account),
             });
         });
     }
