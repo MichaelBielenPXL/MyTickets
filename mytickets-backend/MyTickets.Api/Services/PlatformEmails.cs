@@ -80,4 +80,28 @@ public static class PlatformEmails
 
                 MyTickets
                 """);
+
+    /// <summary>To a new staff member: choose a password to get in.</summary>
+    public static EmailMessage StaffInvite(string to, string link, bool dutch) =>
+        dutch
+            ? new(to, "Je bent toegevoegd aan MyTickets",
+                $"""
+                Hallo,
+
+                Je bent toegevoegd als MyTickets-platformmedewerker. Kies een wachtwoord: {link}
+
+                De link blijft zeven dagen geldig en werkt één keer.
+
+                MyTickets
+                """)
+            : new(to, "You've been added to MyTickets",
+                $"""
+                Hello,
+
+                You've been added as MyTickets platform staff. Choose a password: {link}
+
+                The link works once and stays valid for seven days.
+
+                MyTickets
+                """);
 }
