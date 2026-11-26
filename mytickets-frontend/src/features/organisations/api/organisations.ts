@@ -64,19 +64,6 @@ export function useOrganisationSlugAvailability(name: string, enabled = true) {
   })
 }
 
-export function useCreateOrganisation() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (organisation: { name: string; description: string }) =>
-      api.post<{ slug: string }>('/orgs', organisation),
-    onSuccess: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: organisationKeys.list }),
-        queryClient.invalidateQueries({ queryKey: meQueryKey }),
-      ]),
-  })
-}
-
 type JoinRequest = { tierId: string } | { inviteCode: string }
 
 const NO_TIER = '00000000-0000-0000-0000-000000000000'

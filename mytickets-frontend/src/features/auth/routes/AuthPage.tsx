@@ -4,10 +4,14 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ErrorNote, Field } from '@/components'
 import {
   OrganisationAvatar,
+  OrganisationRequestFields,
+  type RequestFieldValues,
+  emptyRequestFields,
+  requestDetails,
   useOrganisationSlugAvailability,
   usePublicOrganisation,
 } from '@/features/organisations'
-import { Trans, t } from '@/lib/i18n'
+import { Trans, getLanguage, t } from '@/lib/i18n'
 
 import { useSignIn } from '../api/auth'
 import { ContinueWithEmail } from '../components/ContinueWithEmail'
@@ -25,6 +29,7 @@ export function AuthPage({ mode }: AuthPageProps) {
   const [displayName, setDisplayName] = useState('')
   const [acceptTerms, setAcceptTerms] = useState(false)
   const [organisationName, setOrganisationName] = useState('')
+  const [requestFields, setRequestFields] = useState<RequestFieldValues>(emptyRequestFields)
   const [checkedOrganisationName, setCheckedOrganisationName] = useState('')
   const { slug = '' } = useParams()
   // At an organisation the address comes from the email step and is fixed here; on the front page it is typed.
@@ -43,9 +48,6 @@ export function AuthPage({ mode }: AuthPageProps) {
     checkingName && isCurrentNameChecked,
   )
   const availableSlug = availability.data?.available ? availability.data.slug : null
-  const nameIsAvailable = Boolean(
-    organisationName.trim().length >= 2 && isCurrentNameChecked && availableSlug,
-  )
   const next = params.get('next') || '/'
   const otherPage = slug
     ? `/${slug}/${registering ? 'login' : 'register'}`
@@ -71,12 +73,18 @@ export function AuthPage({ mode }: AuthPageProps) {
         ...(registering && slug
           ? { joinOrganisationSlug: slug }
           : registering
-            ? { organisationName: organisationName.trim() }
+            ? {
+                organisationName: organisationName.trim(),
+                ...requestDetails(requestFields),
+                language: getLanguage(),
+              }
             : {}),
       },
       {
         onSuccess: (result) => {
           if (registering && slug) return navigate(`/${slug}/join`)
+          // An organiser has asked for an organisation; it exists once MyTickets approves it.
+          if (registering && result.request) return navigate('/request-received')
           // At an organisation, go on to where they were heading there (a tapped card, say), or its page.
           const onwards = params.get('next')
           const safe = onwards?.startsWith('/') && !onwards.startsWith('//') ? onwards : null
@@ -155,6 +163,8 @@ export function AuthPage({ mode }: AuthPageProps) {
             )}
           </Field>
         )}
+        {/* A taken name is only a hint: the address gets a number when the request is approved. */}
+        {checkingName && <OrganisationRequestFields values={requestFields} onChange={setRequestFields} />}
         {registering && !slug && (
           <Field label={t('Your name')} hint={t('Staff see this when you tap your card.')}>
             <input
@@ -236,8 +246,8 @@ export function AuthPage({ mode }: AuthPageProps) {
           </label>
         )}
         <ErrorNote error={signIn.error} />
-        <button className="btn primary" disabled={signIn.isPending || (checkingName && !nameIsAvailable)}>
-          {registering ? t('Create account') : t('Sign in')}
+        <button className="btn primary" disabled={signIn.isPending}>
+          {checkingName ? t('Send request') : registering ? t('Create account') : t('Sign in')}
         </button>
       </form>
       <p className="muted auth-switch">

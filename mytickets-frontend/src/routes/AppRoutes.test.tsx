@@ -145,6 +145,8 @@ describe('signing up at an organisation', () => {
               displayName: 'gijs',
               isOwner: false,
               canCreateOrganisations: false,
+              platformRole: 'None',
+              organisationRequest: null,
               memberships: [
                 {
                   slug: 'night-owls',
