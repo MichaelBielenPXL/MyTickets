@@ -11,7 +11,10 @@ You need the .NET 10 SDK, Node, and Docker (for Redis and RustFS).
     dotnet run            # or run the AppHost from Rider
 
 Then open http://localhost:5173. The Aspire host starts Redis, RustFS (picture storage), the API and the frontend together.
-The first account you create can start an organisation and becomes its admin.
+To run the platform yourself, make your own email the platform administrator, in `mytickets-backend/mytickets-backend`:
+`dotnet user-secrets set Platform:DefaultAdministratorEmail you@example.com`, then restart. Sign up with that email
+(the normal register page), request an organisation from the homepage, and approve your own request at
+`/platform`; you become the organisation's owner. Without mail settings the emails are only written to the log.
 
 ## What is where
 
