@@ -68,13 +68,39 @@ describe('PlatformPage', () => {
     const { user } = renderApp(<PlatformPage />, page)
 
     await user.click(await screen.findByRole('button', { name: 'Deny' }))
-    const dialog = within(screen.getByRole('dialog'))
+    const dialog = within(screen.getByRole('alertdialog'))
     expect(dialog.getByRole('button', { name: 'Deny' })).toBeDisabled()
 
     await user.type(dialog.getByLabelText(/Reason/), 'Not a real club')
     await user.click(dialog.getByRole('button', { name: 'Deny' }))
 
     await waitFor(() => expect(body).toEqual({ reason: 'Not a real club' }))
+  })
+
+  it('closes the reason dialog once the denial went through, and ignores Escape while it is busy', async () => {
+    signedInAs('Staff')
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    server.use(
+      http.get(apiUrl('/platform/requests'), ({ request }) =>
+        HttpResponse.json(new URL(request.url).searchParams.get('status') === 'Pending' ? [aRequest()] : []),
+      ),
+      http.post(apiUrl('/platform/requests/r1/deny'), async () => {
+        await gate
+        return HttpResponse.json({})
+      }),
+    )
+    const { user } = renderApp(<PlatformPage />, page)
+
+    await user.click(await screen.findByRole('button', { name: 'Deny' }))
+    await user.type(screen.getByLabelText(/Reason/), 'Not a real club')
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Deny' }))
+
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+
+    release()
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
   it('suspends an organisation with a reason', async () => {
@@ -104,7 +130,7 @@ describe('PlatformPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Organisations' }))
     await user.click(await screen.findByRole('button', { name: 'Suspend' }))
-    const dialog = within(screen.getByRole('dialog'))
+    const dialog = within(screen.getByRole('alertdialog'))
     await user.type(dialog.getByLabelText('Reason'), 'Fraud')
     await user.click(dialog.getByRole('button', { name: 'Suspend' }))
 
