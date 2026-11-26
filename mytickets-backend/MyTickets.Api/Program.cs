@@ -52,6 +52,7 @@ builder.Services.AddScoped<ProfileCopyService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddSingleton<PlatformRoles>();
 builder.Services.AddScoped<PasswordResetService>();
+builder.Services.AddScoped<OrganisationRequests>();
 builder.Services.AddScoped<MyTickets.Api.Services.Tickets.TicketDocuments>();
 builder.Services.AddScoped<MyTickets.Api.Services.Tickets.TicketMailer>();
 builder.Services.AddEmail(builder.Configuration);
