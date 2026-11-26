@@ -180,6 +180,11 @@ app.Use(async (http, next) =>
             await Http.Error(404, "Organisation not found.").ExecuteAsync(http);
             return;
         }
+        if (organisation.SuspendedAt is not null)
+        {
+            await Http.Suspended().ExecuteAsync(http);
+            return;
+        }
         await http.RequestServices.GetRequiredService<TenantDatabases>().EnsureReadyAsync(organisation.Id);
         http.RequestServices.GetRequiredService<TenantContext>().Set(organisation);
         await Sessions.NarrowToAsync(http, organisation.Id);
