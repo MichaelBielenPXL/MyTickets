@@ -28,14 +28,14 @@ public class AppCache(HybridCache cache, PlatformDbContext platform, IServicePro
     /// <summary>Which organisation lives at this page address. Asked on every request, so worth remembering.</summary>
     public async Task<Organisation?> OrganisationBySlugAsync(string slug)
     {
-        var tenant = await cache.GetOrCreateAsync($"tenant:{slug}", async ct =>
+        var tenant = await cache.GetOrCreateAsync($"tenant:v2:{slug}", async ct =>
             await platform.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Slug == slug, ct), Options);
         return tenant?.ToOrganisation();
     }
 
     public async Task<List<CachedOrganisation>> OrganisationsAsync() =>
         await cache.GetOrCreateAsync("tenants:all", async ct =>
-            await platform.Tenants.AsNoTracking().OrderBy(t => t.Name)
+            await platform.Tenants.AsNoTracking().Where(t => t.SuspendedAt == null).OrderBy(t => t.Name)
                 .Select(t => new CachedOrganisation(t.Id, t.Slug, t.Name, t.Description, t.LogoKey)).ToListAsync(ct), Options);
 
     /// <summary>The bar menu: products currently for sale.</summary>
@@ -54,7 +54,7 @@ public class AppCache(HybridCache cache, PlatformDbContext platform, IServicePro
 
     public async Task OrganisationChangedAsync(string slug)
     {
-        await cache.RemoveAsync($"tenant:{slug}");
+        await cache.RemoveAsync($"tenant:v2:{slug}");
         await cache.RemoveAsync("tenants:all");
     }
 

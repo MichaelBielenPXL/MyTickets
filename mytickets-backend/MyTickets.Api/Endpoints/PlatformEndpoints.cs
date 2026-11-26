@@ -8,6 +8,7 @@ namespace MyTickets.Api.Endpoints;
 public static class PlatformEndpoints
 {
     public record DenyRequest(string? Reason);
+    public record SuspendRequest(string? Reason);
 
     private const string AccountItem = "platformAccount";
 
@@ -40,6 +41,38 @@ public static class PlatformEndpoints
         platform.MapPost("/requests/{id:guid}/deny", async (Guid id, DenyRequest req, HttpContext http, OrganisationRequests requests) =>
         {
             await requests.DenyAsync(id, http.PlatformAccount(), req.Reason ?? "");
+            return Results.Ok();
+        });
+
+        platform.MapGet("/organisations", async (PlatformDbContext db) =>
+            Results.Ok(await db.Tenants.AsNoTracking().OrderBy(t => t.Name).Select(t => new
+            {
+                t.Id, t.Slug, t.Name, t.CreatedAt, t.SuspendedAt, t.SuspendedReason,
+                Owners = (from o in db.TenantOwners join a in db.Accounts on o.AccountId equals a.Id where o.TenantId == t.Id orderby a.Email select a.Email).ToList(),
+            }).ToListAsync()));
+
+        // Everything stays as it is; the organisation just cannot be used until it is lifted.
+        platform.MapPost("/organisations/{id:guid}/suspend", async (Guid id, SuspendRequest req, PlatformDbContext db, AppCache cache, TimeProvider clock) =>
+        {
+            var reason = req.Reason?.Trim() ?? "";
+            if (reason.Length == 0) return Http.Error(400, "Say why the organisation is suspended.");
+            var tenant = await db.Tenants.FindAsync(id);
+            if (tenant is null) return Http.Error(404, "Organisation not found.");
+            tenant.SuspendedAt = clock.GetUtcNow().UtcDateTime;
+            tenant.SuspendedReason = reason;
+            await db.SaveChangesAsync();
+            await cache.OrganisationChangedAsync(tenant.Slug);
+            return Results.Ok();
+        });
+
+        platform.MapPost("/organisations/{id:guid}/unsuspend", async (Guid id, PlatformDbContext db, AppCache cache) =>
+        {
+            var tenant = await db.Tenants.FindAsync(id);
+            if (tenant is null) return Http.Error(404, "Organisation not found.");
+            tenant.SuspendedAt = null;
+            tenant.SuspendedReason = null;
+            await db.SaveChangesAsync();
+            await cache.OrganisationChangedAsync(tenant.Slug);
             return Results.Ok();
         });
     }
