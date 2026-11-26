@@ -83,9 +83,13 @@ public partial class PlatformStaffTests : IClassFixture<TestApp>
         Assert.Equal(HttpStatusCode.Forbidden, (await a.PutAsJsonAsync($"/api/platform/staff/{aId}", new { role = "Administrator" })).StatusCode);
 
         // Only the default administrator makes administrators.
-        await root.PutAsJsonAsync($"/api/platform/staff/{aId}", new { role = "Administrator" });
+        Assert.Equal(HttpStatusCode.OK, (await root.PutAsJsonAsync($"/api/platform/staff/{aId}", new { role = "Administrator" })).StatusCode);
         Assert.Equal("Administrator", (await a.GetOkAsync("/api/auth/me")).Str("platformRole"));
         Assert.Equal(HttpStatusCode.Forbidden, (await a.PutAsJsonAsync($"/api/platform/staff/{bId}", new { role = "Administrator" })).StatusCode);
+        // Numbers bind to the enum as well: 2 is Administrator, 3 is no role at all.
+        Assert.Equal(HttpStatusCode.Forbidden, (await a.PutAsJsonAsync($"/api/platform/staff/{bId}", new { role = 2 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await a.PutAsJsonAsync($"/api/platform/staff/{bId}", new { role = 3 })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await root.PutAsJsonAsync($"/api/platform/staff/{bId}", new { role = 3 })).StatusCode);
         Assert.Equal("None", (await b.GetOkAsync("/api/auth/me")).Str("platformRole"));
 
         // An administrator can appoint staff, but not touch administrators or the default one.
