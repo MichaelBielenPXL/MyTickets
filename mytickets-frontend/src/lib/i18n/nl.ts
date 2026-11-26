@@ -799,6 +799,72 @@ export const nl: Record<string, string> = {
   'The camera could not start. Allow camera access for this site, or hold the card to your phone.':
     'De camera kon niet starten. Sta cameratoegang toe voor deze site, of houd de kaart tegen je telefoon.',
   'Scan the QR code on the card': 'De QR-code op de kaart scannen',
+  // ---- The front page for visitors ----
+  'Tickets, memberships and NFC credit for your organisation':
+    'Tickets, lidmaatschappen en NFC-krediet voor je organisatie',
+  'For youth movements, student clubs and party organisers. Sell tickets online, run your memberships, and let guests pay at the door and the bar with credit on an NFC card.':
+    'Voor jeugdbewegingen, studentenclubs en fuiforganisatoren. Verkoop tickets online, beheer je lidmaatschappen en laat gasten aan de deur en de bar betalen met krediet op een NFC-kaart.',
+  'Everything for your events, in one place': 'Alles voor je evenementen, op één plek',
+  'From the first ticket to the last drink at the bar, guests use one account with your organisation.':
+    'Van het eerste ticket tot het laatste drankje aan de bar: gasten gebruiken één account bij je organisatie.',
+  'Online ticket sales': 'Online ticketverkoop',
+  'Put an event online with a fixed number of tickets and sell them from your own page.':
+    'Zet een evenement online met een vast aantal tickets en verkoop ze vanaf je eigen pagina.',
+  'Offer one or more membership types, open to all or by approval, with member prices.':
+    'Bied een of meer soorten lidmaatschap aan, voor iedereen of na goedkeuring, met ledenprijzen.',
+  'Credit wallet and top-ups': 'Kredietportefeuille en opwaarderen',
+  'Guests keep credit with your organisation and top it up online, ready to spend at your events.':
+    'Gasten hebben krediet bij je organisatie en waarderen het online op, klaar om uit te geven op je evenementen.',
+  'NFC cards at the door and bar': 'NFC-kaarten aan de deur en de bar',
+  "Link a card to a guest's account, then tap it to let them in or to pay for drinks.":
+    'Koppel een kaart aan het account van een gast en scan ze om binnen te laten of om drankjes te betalen.',
+  'Bar till (POS)': 'Kassa aan de bar',
+  'A till on any phone or tablet: tap the drinks, tap the card, and the credit is paid.':
+    'Een kassa op elke telefoon of tablet: tik de drankjes aan, scan de kaart en het krediet is betaald.',
+  'Tickets by email': 'Tickets per e-mail',
+  'Guests get their ticket by email as soon as they buy it, and find it in their account too.':
+    'Gasten krijgen hun ticket per e-mail zodra ze het kopen, en vinden het ook in hun account.',
+  'Your own branded page': 'Je eigen pagina in je huisstijl',
+  'A page for your organisation on mytickets.be, with your logo and your colour.':
+    'Een pagina voor je organisatie op mytickets.be, met je logo en je kleur.',
+  'How it works': 'Zo werkt het',
+  'Send a request': 'Stuur een aanvraag',
+  'Create your account and tell us about your organisation.':
+    'Maak je account aan en vertel ons over je organisatie.',
+  'We review it': 'Wij bekijken ze',
+  'We look at every new organisation and email you once it is approved.':
+    'We bekijken elke nieuwe organisatie en mailen je zodra ze goedgekeurd is.',
+  'Set up your page': 'Richt je pagina in',
+  'Add your logo, colour, memberships and your first event.':
+    'Voeg je logo, kleur, lidmaatschappen en je eerste evenement toe.',
+  'Start selling': 'Begin te verkopen',
+  'Share your page. Guests sign up, buy tickets and top up credit.':
+    'Deel je pagina. Gasten maken een account, kopen tickets en waarderen krediet op.',
+  'Simple pricing': 'Eenvoudige prijzen',
+  'No subscription. You pay a small fee per ticket sold.':
+    'Geen abonnement. Je betaalt een kleine vergoeding per verkocht ticket.',
+  Questions: 'Vragen',
+  'Who pays the fee?': 'Wie betaalt de vergoeding?',
+  'Your organisation does: the small fee is taken from each ticket sold. You decide whether to include it in your ticket price.':
+    'Je organisatie: de kleine vergoeding gaat af van elk verkocht ticket. Jij beslist of je ze in je ticketprijs verrekent.',
+  'How do payouts work?': 'Hoe word ik uitbetaald?',
+  'Payments run through Stripe, which pays the money out to your organisation’s bank account.':
+    'Betalingen lopen via Stripe, dat het geld uitbetaalt op de bankrekening van je organisatie.',
+  'Do guests need an app?': 'Hebben gasten een app nodig?',
+  'No. MyTickets works in the browser on any phone or computer, for guests and for your team.':
+    'Nee. MyTickets werkt in de browser op elke telefoon of computer, voor gasten en voor je team.',
+  'Can I run several organisations?': 'Kan ik meerdere organisaties beheren?',
+  'Yes. One MyTickets account can run several organisations, and you switch between them at the top.':
+    'Ja. Met één MyTickets-account beheer je meerdere organisaties, en je wisselt bovenaan tussen hen.',
+  'Contact us': 'Neem contact op',
+  'Questions before you start, or about your organisation? Send us a message and we’ll reply by email.':
+    'Vragen voor je begint, of over je organisatie? Stuur ons een bericht en we antwoorden per e-mail.',
+  Message: 'Bericht',
+  'Send message': 'Bericht versturen',
+  "Thanks — we'll get back to you soon.": 'Bedankt, we nemen snel contact met je op.',
+  Footer: 'Voettekst',
+  Contact: 'Contact',
+
   // ---- Messages from the server ----
   'A discount is between 0 and 100 percent.': 'Een korting ligt tussen 0 en 100 procent.',
   'An invite code is 4 to 40 characters.': 'Een uitnodigingscode heeft 4 tot 40 tekens.',
