@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react'
+import { type ReactNode, useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 
 import { t } from '@/lib/i18n'
@@ -13,6 +13,10 @@ type ConfirmDialogProps = {
   /** Shows the confirm button in red, for things that can't be undone. */
   destructive?: boolean
   busy?: boolean
+  /** Extra content under the message, such as a field. Mark the control to focus first with `data-autofocus`. */
+  children?: ReactNode
+  /** Keeps the confirm button off until what the content asks for is filled in. */
+  confirmDisabled?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
@@ -30,6 +34,8 @@ export function ConfirmDialog({
   cancelLabel,
   destructive,
   busy,
+  children,
+  confirmDisabled,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -38,23 +44,27 @@ export function ConfirmDialog({
   const cancel = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDivElement>(null)
   const latestCancel = useRef(onCancel)
+  const latestBusy = useRef(busy)
 
   useEffect(() => {
     latestCancel.current = onCancel
+    latestBusy.current = busy
   })
 
   useEffect(() => {
     if (!open) return
     const before = document.activeElement as HTMLElement | null
-    cancel.current?.focus()
+    ;(dialog.current?.querySelector<HTMLElement>('[data-autofocus]') ?? cancel.current)?.focus()
     const scroll = document.body.style.overflow
     document.body.style.overflow = 'hidden'
 
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') latestCancel.current()
+      if (event.key === 'Escape' && !latestBusy.current) latestCancel.current()
       // Keep Tab inside the dialog.
       if (event.key === 'Tab' && dialog.current) {
-        const buttons = dialog.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+        const buttons = dialog.current.querySelectorAll<HTMLElement>(
+          'button:not(:disabled), textarea:not(:disabled), input:not(:disabled), select:not(:disabled)',
+        )
         const first = buttons[0]
         const last = buttons[buttons.length - 1]
         if (event.shiftKey && document.activeElement === first) {
@@ -89,6 +99,7 @@ export function ConfirmDialog({
         <div className="confirm-dialog-text">
           <h2 id={titleId}>{title}</h2>
           {message && <p id={messageId}>{message}</p>}
+          {children}
         </div>
         <div className="confirm-dialog-actions">
           <button ref={cancel} type="button" onClick={onCancel} disabled={busy}>
@@ -98,7 +109,7 @@ export function ConfirmDialog({
             type="button"
             className={destructive ? 'destructive' : 'default'}
             onClick={onConfirm}
-            disabled={busy}
+            disabled={busy || confirmDisabled}
           >
             {busy ? t('One moment…') : confirmLabel}
           </button>

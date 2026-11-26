@@ -1,8 +1,6 @@
-import { useEffect, useId, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 
-import { ErrorNote } from '@/components'
-import { t } from '@/lib/i18n'
+import { ConfirmDialog, ErrorNote } from '@/components'
 
 type ReasonDialogProps = {
   title: string
@@ -24,48 +22,29 @@ export function ReasonDialog({
   onConfirm,
   onCancel,
 }: ReasonDialogProps) {
-  const titleId = useId()
   const [reason, setReason] = useState('')
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') onCancel()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onCancel])
-
-  return createPortal(
-    <div className="confirm-backdrop" onClick={() => !busy && onCancel()}>
-      <form
-        className="confirm-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        onClick={(event) => event.stopPropagation()}
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (reason.trim()) onConfirm(reason.trim())
-        }}
-      >
-        <div className="confirm-dialog-text">
-          <h2 id={titleId}>{title}</h2>
-          <label className="field">
-            <span>{label}</span>
-            <textarea value={reason} onChange={(event) => setReason(event.target.value)} rows={3} autoFocus />
-          </label>
-          <ErrorNote error={error} />
-        </div>
-        <div className="confirm-dialog-actions">
-          <button type="button" onClick={onCancel} disabled={busy}>
-            {t('Cancel')}
-          </button>
-          <button type="submit" className="destructive" disabled={busy || !reason.trim()}>
-            {busy ? t('One moment…') : confirmLabel}
-          </button>
-        </div>
-      </form>
-    </div>,
-    document.body,
+  return (
+    <ConfirmDialog
+      open
+      destructive
+      title={title}
+      confirmLabel={confirmLabel}
+      busy={busy}
+      confirmDisabled={!reason.trim()}
+      onConfirm={() => onConfirm(reason.trim())}
+      onCancel={onCancel}
+    >
+      <label className="field">
+        <span>{label}</span>
+        <textarea
+          data-autofocus
+          value={reason}
+          rows={3}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      </label>
+      <ErrorNote error={error} />
+    </ConfirmDialog>
   )
 }
