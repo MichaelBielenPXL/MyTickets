@@ -1,0 +1,77 @@
+using Microsoft.EntityFrameworkCore;
+using MyTickets.Api.Data;
+
+namespace MyTickets.Api.Services;
+
+/// <summary>
+/// Who is platform staff. Any administrator adds and removes staff; only the default administrator
+/// (see <see cref="PlatformRoles"/>) grants or revokes the Administrator role, and nobody changes the default administrator.
+/// Removing someone only takes their role away: the account stays.
+/// </summary>
+public class PlatformStaff(PlatformDbContext platform, PlatformRoles roles, PasswordResetService resets, TimeProvider clock)
+{
+    public record Row(Guid Id, string Name, string Email, PlatformRole Role, bool IsDefault);
+
+    public async Task<List<Row>> ListAsync() =>
+        (await platform.Accounts.AsNoTracking().ToListAsync())
+            .Where(a => a.PlatformRole != PlatformRole.None || roles.IsDefaultAdministrator(a))
+            .OrderBy(a => a.DisplayName).ThenBy(a => a.Email)
+            .Select(RowOf).ToList();
+
+    /// <summary>
+    /// Makes the address staff: an account that exists and has no platform role becomes Staff (no email); a new
+    /// address gets an account without a password and an email to choose one. Anyone who already has a role is left as they are.
+    /// </summary>
+    public async Task<Row> AddAsync(string? name, string? email, string site, string? language)
+    {
+        var address = AccountService.Normalise(email);
+        if (address.Length is < 5 or > 200 || !address.Contains('@')) throw AppProblem.BadRequest("Enter a valid email address.");
+
+        var account = await platform.Accounts.FirstOrDefaultAsync(a => a.Email == address);
+        if (account is not null)
+        {
+            if (roles.Effective(account) == PlatformRole.None)
+            {
+                account.PlatformRole = PlatformRole.Staff;
+                await platform.SaveChangesAsync();
+            }
+            return RowOf(account);
+        }
+
+        var displayName = name?.Trim() ?? "";
+        if (displayName.Length is < 1 or > 100) throw AppProblem.BadRequest("Enter a name of up to 100 characters.");
+        // No password and no terms accepted yet: they choose a password from the email, and nobody can sign in before.
+        account = new Account
+        {
+            Id = Guid.NewGuid(), Email = address, DisplayName = displayName,
+            CreatedAt = clock.GetUtcNow().UtcDateTime, PlatformRole = PlatformRole.Staff,
+        };
+        platform.Accounts.Add(account);
+        try { await platform.SaveChangesAsync(); }
+        catch (DbUpdateException)
+        {
+            platform.ChangeTracker.Clear();
+            throw AppProblem.Conflict("There is already a MyTickets account with this email address.", code: "account-exists");
+        }
+        await resets.InviteAsync(account, site, language);
+        return RowOf(account);
+    }
+
+    public async Task<Row> SetRoleAsync(Account actor, Guid accountId, PlatformRole? role)
+    {
+        if (role is null) throw AppProblem.BadRequest("Choose a role: None, Staff or Administrator.");
+        var account = await platform.Accounts.FirstOrDefaultAsync(a => a.Id == accountId) ?? throw AppProblem.NotFound("Account not found.");
+        if (roles.IsDefaultAdministrator(account)) throw AppProblem.Forbidden("The default administrator can't be changed.");
+
+        // Granting or taking away Administrator is the default administrator's alone.
+        var touchesAdministrator = role == PlatformRole.Administrator || account.PlatformRole == PlatformRole.Administrator;
+        if (touchesAdministrator && !roles.IsDefaultAdministrator(actor))
+            throw AppProblem.Forbidden("Only the default administrator can grant or remove the Administrator role.");
+
+        account.PlatformRole = role.Value;
+        await platform.SaveChangesAsync();
+        return RowOf(account);
+    }
+
+    private Row RowOf(Account a) => new(a.Id, a.DisplayName, a.Email, roles.Effective(a), roles.IsDefaultAdministrator(a));
+}

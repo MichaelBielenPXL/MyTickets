@@ -10,6 +10,9 @@ public static class PlatformEndpoints
     public record DenyRequest(string? Reason);
     public record SuspendRequest(string? Reason);
 
+    public record AddStaffRequest(string? Name, string? Email, string? Language);
+    public record SetRoleRequest(PlatformRole? Role);
+
     private const string AccountItem = "platformAccount";
 
     public static void MapPlatform(this IEndpointRouteBuilder app)
@@ -75,6 +78,14 @@ public static class PlatformEndpoints
             await cache.OrganisationChangedAsync(tenant.Slug);
             return Results.Ok();
         });
+
+        // Only administrators manage staff; who may grant which role is decided in PlatformStaff.
+        var staff = app.MapGroup("/api/platform/staff").RequirePlatformRole(PlatformRole.Administrator);
+        staff.MapGet("", async (PlatformStaff people) => Results.Ok(await people.ListAsync()));
+        staff.MapPost("", async (AddStaffRequest req, HttpContext http, PlatformStaff people, IConfiguration config) =>
+            Results.Ok(await people.AddAsync(req.Name, req.Email, Http.SiteAddress(http, config), req.Language)));
+        staff.MapPut("/{accountId:guid}", async (Guid accountId, SetRoleRequest req, HttpContext http, PlatformStaff people) =>
+            Results.Ok(await people.SetRoleAsync(http.PlatformAccount(), accountId, req.Role)));
     }
 
     /// <summary>Signed in (401 otherwise) and at least this platform role (403 otherwise).</summary>
