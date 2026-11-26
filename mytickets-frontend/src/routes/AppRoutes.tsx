@@ -11,7 +11,6 @@ import {
   OrganisationPage,
   ProfilePage,
   RequestReceivedPage,
-  StartPage,
 } from '@/features/organisations'
 import { CheckoutPage } from '@/features/payments'
 import { PlatformPage } from '@/features/platform'
@@ -20,6 +19,7 @@ import { TicketsPage } from '@/features/tickets'
 import { WalletPage } from '@/features/wallet'
 
 import { AppShell } from './AppShell'
+import { HomeRoute } from './HomeRoute'
 import { LegacyOrganisationRedirect } from './LegacyOrganisationRedirect'
 import { NotFoundPage } from './NotFoundPage'
 import { PublicShell } from './PublicShell'
@@ -42,8 +42,9 @@ export function AppRoutes() {
       <Route element={<AppShell bare />}>
         <Route path="/:slug/staff/till" element={<TillPage />} />
       </Route>
+      {/* Visitors get the page about MyTickets here, signed in the start page as before. */}
+      <Route path="/" element={<HomeRoute />} />
       <Route element={<AppShell />}>
-        <Route path="/" element={<StartPage />} />
         <Route path="/discover" element={<HomePage />} />
         <Route path="/request-received" element={<RequestReceivedPage />} />
         <Route path="/platform" element={<PlatformPage />} />

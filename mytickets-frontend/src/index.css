@@ -4950,3 +4950,422 @@ html:has(.till) {
 .app-header {
   padding-top: env(safe-area-inset-top);
 }
+
+/* =====================================================================================
+   The front page for visitors (features/landing): what MyTickets does for an organisation.
+   Same canvas, type and pill buttons as the app; wider, with room between the sections.
+   ===================================================================================== */
+main.landing {
+  max-width: 1120px;
+  padding: 0 16px 96px;
+}
+.landing h3 {
+  margin: 12px 0 4px;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.landing-section {
+  margin: clamp(80px, 12vw, 136px) 0 0;
+}
+.landing-heading {
+  margin: 0 0 12px;
+  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.landing-intro {
+  max-width: 56ch;
+  margin: 0 0 36px;
+  font-size: 1.1rem;
+  color: var(--text-2);
+}
+
+/* Hero: the promise on the left, a ticket and a card on the right. */
+.landing-hero {
+  display: grid;
+  gap: 40px;
+  align-items: center;
+  margin: 0;
+  padding-top: clamp(40px, 9vw, 112px);
+}
+.landing-hero h1 {
+  max-width: 15ch;
+  margin: 0 0 20px;
+  font-size: clamp(2.4rem, 6.4vw, 4.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+.landing-lede {
+  max-width: 52ch;
+  margin: 0 0 28px;
+  font-size: clamp(1.08rem, 1.6vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.landing-actions .btn {
+  min-height: 48px;
+  padding-inline: 24px;
+  font-size: 1.02rem;
+}
+@media (min-width: 900px) {
+  .landing-hero {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: 48px;
+  }
+  .landing-art {
+    scale: 1.15;
+  }
+}
+
+.landing-art {
+  position: relative;
+  width: min(100%, 380px);
+  height: 300px;
+  margin-inline: auto;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 8%)) drop-shadow(0 22px 34px rgb(0 0 0 / 14%));
+}
+:root[data-theme='dark'] .landing-art {
+  filter: drop-shadow(0 22px 34px rgb(0 0 0 / 60%));
+}
+.landing-card {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  width: 250px;
+  aspect-ratio: 1.586;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: linear-gradient(150deg, #3a3a3c, #1d1d1f 70%);
+  color: #f5f5f7;
+  transform: rotate(7deg);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
+}
+.landing-card-waves {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.landing-card-chip {
+  display: block;
+  width: 38px;
+  height: 28px;
+  margin-top: 30px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #d9d9de, #8e8e93);
+}
+.landing-card-name {
+  position: absolute;
+  left: 20px;
+  bottom: 14px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+/* The ticket: notches cut out where the stub tears off, like the MyTickets mark. */
+.landing-ticket {
+  --stub: 96px;
+  position: absolute;
+  left: 0;
+  bottom: 14px;
+  display: flex;
+  width: 300px;
+  height: 128px;
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--text);
+  transform: rotate(-4deg);
+  -webkit-mask:
+    radial-gradient(circle 11px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 11px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle 11px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 11px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+}
+.landing-ticket-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 18px 20px;
+}
+.landing-ticket-mark {
+  width: 30px;
+  height: 30px;
+  fill: currentColor;
+}
+.landing-ticket-kind {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.landing-ticket-stub {
+  display: grid;
+  place-items: center;
+  width: var(--stub);
+  border-left: 2px dashed var(--line-strong);
+}
+.landing-code {
+  width: 58px;
+  height: 58px;
+  fill: currentColor;
+}
+/* The one moment of motion: the ticket settles in front of the card. */
+@media (prefers-reduced-motion: no-preference) {
+  .landing-ticket {
+    animation: landing-settle 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+@keyframes landing-settle {
+  from {
+    transform: translate(18px, 34px) rotate(3deg);
+  }
+}
+@media (max-width: 420px) {
+  .landing-art {
+    height: 260px;
+  }
+  .landing-card {
+    width: 210px;
+  }
+  .landing-ticket {
+    --stub: 82px;
+    width: 260px;
+    height: 116px;
+  }
+}
+
+/* Features: a plain list with hairlines, two across on wider screens. */
+.landing-features {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  column-gap: 48px;
+}
+.landing-features li {
+  padding: 24px 0 26px;
+  border-top: 1px solid var(--border);
+}
+.landing-features p,
+.landing-steps p {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--text-2);
+}
+.landing-icon {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (min-width: 640px) {
+  .landing-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* How it works: four steps in the order they happen. */
+.landing-steps {
+  display: grid;
+  gap: 28px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.landing-steps li {
+  padding-top: 18px;
+  border-top: 2px solid var(--text);
+}
+.landing-step-number {
+  font-size: 0.95rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.landing-steps h3 {
+  margin-top: 6px;
+}
+@media (min-width: 560px) {
+  .landing-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+}
+@media (min-width: 960px) {
+  .landing-steps {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Pricing: the one block in reverse, so the price model is the thing you remember. */
+.landing-pricing {
+  padding: clamp(40px, 7vw, 80px) clamp(24px, 6vw, 72px);
+  border-radius: 28px;
+  background: var(--text);
+  color: var(--accent-text);
+  text-align: center;
+}
+.landing-pricing .landing-heading {
+  font-size: clamp(2rem, 5vw, 3.25rem);
+}
+.landing-pricing-text {
+  max-width: 34ch;
+  margin: 0 auto 28px;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  line-height: 1.4;
+  opacity: 0.85;
+  text-wrap: balance;
+}
+.btn.landing-pricing-action {
+  min-height: 48px;
+  padding-inline: 26px;
+  background: var(--accent-text);
+  color: var(--text);
+}
+.btn.landing-pricing-action:hover:not(:disabled) {
+  background: var(--accent-text);
+  opacity: 0.88;
+}
+
+/* Questions and contact: the heading beside the content on wide screens. */
+@media (min-width: 900px) {
+  #faq,
+  .landing-contact {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 48px;
+    align-items: start;
+  }
+}
+.landing-faq {
+  border-top: 1px solid var(--border);
+}
+.landing-faq details {
+  border-bottom: 1px solid var(--border);
+}
+.landing-faq summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.landing-faq summary::-webkit-details-marker {
+  display: none;
+}
+.landing-faq summary svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.landing-faq details[open] summary svg {
+  transform: rotate(45deg);
+}
+.landing-faq details p {
+  max-width: 62ch;
+  margin: 0;
+  padding: 0 0 22px;
+  color: var(--text-2);
+}
+.landing-contact-panel {
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--card-shadow);
+}
+.landing-form {
+  display: grid;
+  gap: 16px;
+}
+.landing-form-pair {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 560px) {
+  .landing-form-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.landing-form textarea {
+  resize: vertical;
+}
+.landing-trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.landing-send {
+  justify-self: start;
+}
+.landing-thanks {
+  margin: 0;
+  padding: 24px 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  width: min(1088px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 calc(36px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.landing-footer-name {
+  font-weight: 650;
+  color: var(--text);
+}
+.landing-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.landing-footer a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.landing-footer a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+html:has(main.landing) {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(main.landing) {
+    scroll-behavior: auto;
+  }
+}
