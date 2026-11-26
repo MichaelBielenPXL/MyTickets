@@ -49,12 +49,12 @@ public partial class PasswordResetTests : IClassFixture<TestApp>
         var email = $"olga-{Guid.NewGuid():N}@example.com";
         var signup = await _app.CreateClient().PostOkAsync("/api/auth/register",
             new { email, password = "old password", acceptTerms = true, displayName = "Olga", organisationName = $"Club {Guid.NewGuid():N}"[..20] });
-        var slug = signup.Str("organisationSlug");
+        var slug = (await _app.ApproveAsync(signup["request"]!.Str("id"))).Str("slug");
 
         // On the front page: the organiser login, in Dutch for someone using the app in Dutch.
         (await _app.CreateClient().PostAsJsonAsync("/api/auth/forgot-password", new { email, language = "nl" })).EnsureSuccessStatusCode();
-        var mail = Assert.Single(_app.Emails.To(email));
-        Assert.StartsWith("Nieuw wachtwoord", mail.Subject);
+        // The first email to them was the approval of their organisation.
+        var mail = Assert.Single(_app.Emails.To(email), m => m.Subject.StartsWith("Nieuw wachtwoord"));
         Assert.Contains("https://tickets.test/reset-password?token=", mail.Text);
 
         var reset = await _app.CreateClient().PostOkAsync("/api/auth/reset-password", new { token = TokenSentTo(email), password = "new password" });

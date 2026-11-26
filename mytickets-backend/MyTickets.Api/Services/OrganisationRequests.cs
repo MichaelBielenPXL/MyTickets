@@ -1,0 +1,140 @@
+using Microsoft.EntityFrameworkCore;
+using MyTickets.Api.Data;
+using MyTickets.Api.Endpoints;
+using MyTickets.Api.Services.Email;
+
+namespace MyTickets.Api.Services;
+
+/// <summary>
+/// Asking for an organisation and platform staff deciding on it. Approving is what creates the organisation.
+/// Refusals are <see cref="AppProblem"/>s.
+/// </summary>
+public class OrganisationRequests(PlatformDbContext platform, OrganisationProvisioner provisioner, IEmailSender mailer,
+    IConfiguration config, TimeProvider clock, ILogger<OrganisationRequests> log)
+{
+    /// <summary>What the person who asked sees of their request.</summary>
+    public record Summary(Guid Id, string OrganisationName, OrganisationRequestStatus Status, string? DecisionReason, DateTime CreatedAt, string? OrganisationSlug);
+
+    /// <summary>The name an organisation may be asked for: 2 to 80 characters that make a usable page address.</summary>
+    public static void ValidateName(string name)
+    {
+        if (name.Length is < 2 or > 80) throw AppProblem.BadRequest("Give the organisation a name of 2 to 80 characters.");
+        var slug = OrganisationSlug.FromName(name);
+        if (slug.Length == 0 || OrganisationSlug.IsReserved(slug)) throw AppProblem.BadRequest("Choose a different organisation name.");
+    }
+
+    public async Task<OrganisationRequest> SubmitAsync(Account account, string name, string? kind, int? expectedEvents, string? message, string? language)
+    {
+        name = name.Trim();
+        ValidateName(name);
+        kind = kind?.Trim();
+        message = message?.Trim();
+        if (kind?.Length > 80) throw AppProblem.BadRequest("The kind of organisation is too long.");
+        if (message?.Length > 2000) throw AppProblem.BadRequest("The message is too long.");
+        if (expectedEvents is < 0 or > 100000) throw AppProblem.BadRequest("Enter a sensible number of events per year.");
+        if (await platform.OrganisationRequests.AnyAsync(r => r.AccountId == account.Id && r.Status == OrganisationRequestStatus.Pending))
+            throw AppProblem.Conflict("You already have a request waiting for a decision.", "request-pending");
+
+        var request = new OrganisationRequest
+        {
+            Id = Guid.NewGuid(), AccountId = account.Id, OrganisationName = name,
+            Kind = string.IsNullOrEmpty(kind) ? null : kind, ExpectedEventsPerYear = expectedEvents,
+            Message = string.IsNullOrEmpty(message) ? null : message, Language = language == "nl" ? "nl" : null,
+            Status = OrganisationRequestStatus.Pending, CreatedAt = clock.GetUtcNow().UtcDateTime,
+        };
+        platform.OrganisationRequests.Add(request);
+        await platform.SaveChangesAsync();
+
+        if (config["Platform:NotificationEmail"] is { Length: > 0 } staff)
+            await TrySendAsync(PlatformEmails.RequestReceived(staff, name, account.DisplayName, account.Email, dutch: false));
+        else
+            log.LogWarning("Platform:NotificationEmail is not set; nobody was told about the request for {Name}", name);
+        return request;
+    }
+
+    /// <summary>Creates the organisation, owned by whoever asked. Returns it.</summary>
+    public async Task<Tenant> ApproveAsync(Guid requestId, Account decider)
+    {
+        var request = await FindAsync(requestId);
+        // Claimed before anything is created, so two staff members approving at once can't make two organisations.
+        await DecideAsync(requestId, OrganisationRequestStatus.Approved, null, decider);
+
+        try
+        {
+            var owner = await platform.Accounts.AsNoTracking().FirstAsync(a => a.Id == request.AccountId);
+            var baseSlug = OrganisationSlug.FromName(request.OrganisationName);
+            if (baseSlug.Length == 0 || OrganisationSlug.IsReserved(baseSlug))
+                throw AppProblem.BadRequest("This name can no longer be used for an organisation page.");
+
+            // A taken address gets a number added. Try again if someone takes our pick in the same instant.
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                var slug = baseSlug;
+                for (var n = 2; await platform.Tenants.AnyAsync(t => t.Slug == slug); n++) slug = $"{baseSlug}-{n}";
+                try
+                {
+                    var (created, _) = await provisioner.CreateAsync(owner, ownerIsNew: false, request.OrganisationName, slug, description: "");
+                    await platform.OrganisationRequests.Where(r => r.Id == requestId)
+                        .ExecuteUpdateAsync(s => s.SetProperty(r => r.TenantId, created.Id));
+                    var link = $"{config["App:PublicUrl"]?.TrimEnd('/')}/{created.Slug}/admin";
+                    await TrySendAsync(PlatformEmails.RequestApproved(owner.Email, created.Name, link, request.Language == "nl"));
+                    return await platform.Tenants.AsNoTracking().FirstAsync(t => t.Id == created.Id);
+                }
+                catch (SlugTakenException) { }
+            }
+            throw AppProblem.Conflict("Could not find a free page address for this name.");
+        }
+        catch
+        {
+            // Nothing was created: put the request back so it can be approved again.
+            await platform.OrganisationRequests.Where(r => r.Id == requestId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, OrganisationRequestStatus.Pending)
+                    .SetProperty(r => r.DecidedByAccountId, (Guid?)null).SetProperty(r => r.DecidedAt, (DateTime?)null));
+            throw;
+        }
+    }
+
+    public async Task DenyAsync(Guid requestId, Account decider, string reason)
+    {
+        reason = reason.Trim();
+        if (reason.Length == 0) throw AppProblem.BadRequest("Give a reason for denying the request.");
+        if (reason.Length > 1000) throw AppProblem.BadRequest("The reason is too long.");
+        var request = await FindAsync(requestId);
+        await DecideAsync(requestId, OrganisationRequestStatus.Denied, reason, decider);
+        var owner = await platform.Accounts.AsNoTracking().FirstAsync(a => a.Id == request.AccountId);
+        await TrySendAsync(PlatformEmails.RequestDenied(owner.Email, request.OrganisationName, reason, request.Language == "nl"));
+    }
+
+    /// <summary>The account's latest request, if any.</summary>
+    public async Task<Summary?> LatestAsync(Guid accountId) =>
+        await (
+            from r in platform.OrganisationRequests.AsNoTracking()
+            where r.AccountId == accountId
+            orderby r.CreatedAt descending
+            select new Summary(r.Id, r.OrganisationName, r.Status, r.DecisionReason, r.CreatedAt,
+                platform.Tenants.Where(t => t.Id == r.TenantId).Select(t => t.Slug).FirstOrDefault())
+        ).FirstOrDefaultAsync();
+
+    private async Task<OrganisationRequest> FindAsync(Guid id) =>
+        await platform.OrganisationRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id) ?? throw AppProblem.NotFound("Request not found.");
+
+    /// <summary>Records the decision, only while the request is still waiting.</summary>
+    private async Task DecideAsync(Guid id, OrganisationRequestStatus status, string? reason, Account decider)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var changed = await platform.OrganisationRequests.Where(r => r.Id == id && r.Status == OrganisationRequestStatus.Pending)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, status).SetProperty(r => r.DecisionReason, reason)
+                .SetProperty(r => r.DecidedByAccountId, decider.Id).SetProperty(r => r.DecidedAt, now));
+        if (changed == 0) throw AppProblem.Conflict("This request was already decided.");
+    }
+
+    /// <summary>A failed email never fails what the person did.</summary>
+    private async Task TrySendAsync(EmailMessage message)
+    {
+        try { await mailer.SendAsync(message); }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogError(e, "Sending the email \"{Subject}\" failed", message.Subject);
+        }
+    }
+}

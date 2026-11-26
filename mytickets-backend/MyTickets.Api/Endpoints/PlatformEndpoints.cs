@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using MyTickets.Api.Data;
 using MyTickets.Api.Services;
 
@@ -6,12 +7,41 @@ namespace MyTickets.Api.Endpoints;
 /// <summary>The platform area: what MyTickets' own staff do, under one address only platform staff get into.</summary>
 public static class PlatformEndpoints
 {
+    public record DenyRequest(string? Reason);
+
     private const string AccountItem = "platformAccount";
 
     public static void MapPlatform(this IEndpointRouteBuilder app)
     {
         var platform = app.MapGroup("/api/platform").RequirePlatformRole(PlatformRole.Staff);
         platform.MapGet("/ping", () => Results.Ok());
+
+        // Pending ones oldest first (the queue), decided ones newest first.
+        platform.MapGet("/requests", async (string? status, PlatformDbContext db) =>
+        {
+            var pending = !string.Equals(status, "Decided", StringComparison.OrdinalIgnoreCase);
+            var query = db.OrganisationRequests.AsNoTracking()
+                .Where(r => pending ? r.Status == OrganisationRequestStatus.Pending : r.Status != OrganisationRequestStatus.Pending);
+            query = pending ? query.OrderBy(r => r.CreatedAt) : query.OrderByDescending(r => r.DecidedAt);
+            return Results.Ok(await (
+                from r in query.Take(100)
+                join a in db.Accounts on r.AccountId equals a.Id
+                select new
+                {
+                    r.Id, r.OrganisationName, r.Kind, r.ExpectedEventsPerYear, r.Message, r.Status, r.CreatedAt, r.DecidedAt, r.DecisionReason,
+                    Requester = new { Name = a.DisplayName, a.Email },
+                    OrganisationSlug = db.Tenants.Where(t => t.Id == r.TenantId).Select(t => t.Slug).FirstOrDefault(),
+                }).ToListAsync());
+        });
+
+        platform.MapPost("/requests/{id:guid}/approve", async (Guid id, HttpContext http, OrganisationRequests requests) =>
+            Results.Ok(new { (await requests.ApproveAsync(id, http.PlatformAccount())).Slug }));
+
+        platform.MapPost("/requests/{id:guid}/deny", async (Guid id, DenyRequest req, HttpContext http, OrganisationRequests requests) =>
+        {
+            await requests.DenyAsync(id, http.PlatformAccount(), req.Reason ?? "");
+            return Results.Ok();
+        });
     }
 
     /// <summary>Signed in (401 otherwise) and at least this platform role (403 otherwise).</summary>

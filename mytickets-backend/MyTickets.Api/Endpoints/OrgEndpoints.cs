@@ -11,7 +11,7 @@ namespace MyTickets.Api.Endpoints;
 /// </summary>
 public static class OrgEndpoints
 {
-    public record CreateOrgRequest(string? Name, string? Description);
+    public record CreateOrgRequest(string? Name, string? Kind, int? ExpectedEventsPerYear, string? Message, string? Language);
 
     public static void MapOrgs(this IEndpointRouteBuilder app)
     {
@@ -28,34 +28,18 @@ public static class OrgEndpoints
             return Results.Ok(all.Select(o => new { o.Slug, o.Name, o.Description, LogoUrl = Images.Url(o.LogoKey), Joined = joined.Contains(o.Id) }));
         });
 
-        // Starting another organisation. It gets its own database; nothing is shared with the account's other ones.
-        orgs.MapPost("", async (CreateOrgRequest req, HttpContext http, PlatformDbContext platform, OrganisationProvisioner provisioner,
-            AccountService accounts, IConfiguration config) =>
+        // Asking for another organisation. Platform staff decide; an approved one gets its own database, shared with nothing else.
+        orgs.MapPost("", async (CreateOrgRequest req, HttpContext http, AccountService accounts, OrganisationRequests requests) =>
         {
             var owner = Sessions.AccountId(http) is { } accountId ? await accounts.FindAsync(accountId) : null;
             if (owner is null) return Http.Error(401, "Sign in to start an organisation.");
-            if (!OrganisationProvisioner.MayCreate(config, owner.Email)) return Http.Error(403, "You are not allowed to create organisations.");
-            var name = req.Name?.Trim() ?? "";
-            if (name.Length is < 2 or > 80) return Http.Error(400, "Give the organisation a name of 2 to 80 characters.");
-
-            var baseSlug = OrganisationSlug.FromName(name);
-            if (baseSlug.Length == 0 || OrganisationSlug.IsReserved(baseSlug))
-                return Http.Error(400, "Choose a different organisation name.");
-
-            // A taken address gets a number added. Try again if someone takes our pick in the same instant.
-            for (var attempt = 0; attempt < 5; attempt++)
-            {
-                var slug = baseSlug;
-                for (var n = 2; await platform.Tenants.AnyAsync(t => t.Slug == slug); n++) slug = $"{baseSlug}-{n}";
-                try
-                {
-                    var (created, _) = await provisioner.CreateAsync(owner, ownerIsNew: false, name, slug, req.Description?.Trim() ?? "");
-                    return Results.Ok(new { created.Slug, created.Name });
-                }
-                catch (SlugTakenException) { }
-            }
-            return Http.Error(409, "Could not find a free page address for this name. Try another name.");
+            var request = await requests.SubmitAsync(owner, req.Name ?? "", req.Kind, req.ExpectedEventsPerYear, req.Message, req.Language);
+            return Results.Ok(new { Request = new { request.Id, request.OrganisationName, request.Status } });
         });
+
+        // The latest request this account made, or null.
+        orgs.MapGet("/requests/mine", async (HttpContext http, OrganisationRequests requests) =>
+            Results.Ok(await requests.LatestAsync(Sessions.AccountId(http) ?? throw new AppProblem(401, "Sign in first."))));
 
         var org = app.MapGroup("/api/orgs/{slug}").RequireOrg(null);
 

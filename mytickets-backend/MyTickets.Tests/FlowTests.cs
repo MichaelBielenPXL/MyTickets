@@ -17,7 +17,7 @@ public class FlowTests : IClassFixture<TestApp>
     private async Task<Org> NewOrgAsync()
     {
         var admin = await _app.NewUserAsync("Admin");
-        var created = await admin.PostOkAsync("/api/orgs", new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" });
+        var created = await _app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" });
         var slug = created.Str("slug");
         var org = await admin.GetOkAsync($"/api/orgs/{slug}");
         return new Org(admin, slug, org["tiers"]![0]!.Str("id"));
@@ -66,7 +66,7 @@ public class FlowTests : IClassFixture<TestApp>
     {
         var admin = await _app.NewUserAsync("Slug owner");
         var takenName = $"Dance {Guid.NewGuid():N}";
-        var taken = await admin.PostOkAsync("/api/orgs", new { name = takenName, description = "" });
+        var taken = await _app.CreateOrganisationAsync(admin, new { name = takenName, description = "" });
         using var client = _app.CreateClient();
 
         var available = await client.GetOkAsync("/api/public/orgs/slug-availability?name=New%20Dance%20Club");
@@ -110,7 +110,7 @@ public class FlowTests : IClassFixture<TestApp>
     }
 
     [Fact]
-    public async Task Registration_creates_the_user_and_first_organisation_with_admin_membership()
+    public async Task Registration_files_a_request_that_once_approved_makes_the_first_organisation_with_admin_membership()
     {
         using var client = _app.CreateClient();
         var response = await client.PostAsJsonAsync("/api/auth/register", new
@@ -120,7 +120,8 @@ public class FlowTests : IClassFixture<TestApp>
         });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var created = JsonNode.Parse(await response.Content.ReadAsStringAsync())!;
-        Assert.Equal("moonlight-society", created.Str("organisationSlug"));
+        Assert.Null(created["organisationSlug"]);
+        Assert.Equal("moonlight-society", (await _app.ApproveAsync(created["request"]!.Str("id"))).Str("slug"));
 
         var org = await client.GetOkAsync("/api/orgs/moonlight-society");
         Assert.Equal("Admin", org["membership"]!.Str("role"));
@@ -250,21 +251,9 @@ public class FlowTests : IClassFixture<TestApp>
     }
 
     [Fact]
-    public async Task Registration_rejects_taken_or_reserved_organisation_names_without_creating_an_account()
+    public async Task Registration_rejects_reserved_organisation_names_without_creating_an_account()
     {
-        var admin = await _app.NewUserAsync("Existing owner");
-        var name = $"Lantern {Guid.NewGuid():N}";
-        await admin.PostOkAsync("/api/orgs", new { name, description = "" });
         using var client = _app.CreateClient();
-        var email = $"blocked-{Guid.NewGuid():N}@example.com";
-        var taken = await client.PostAsJsonAsync("/api/auth/register", new
-        {
-            email, password = "correct horse", acceptTerms = true, displayName = "Blocked", organisationName = name,
-        });
-        Assert.Equal(HttpStatusCode.Conflict, taken.StatusCode);
-        var takenLogin = await client.PostAsJsonAsync("/api/auth/login", new { email, password = "correct horse" });
-        Assert.Equal(HttpStatusCode.Unauthorized, takenLogin.StatusCode);
-
         var reservedEmail = $"reserved-{Guid.NewGuid():N}@example.com";
         var reserved = await client.PostAsJsonAsync("/api/auth/register", new
         {
@@ -315,25 +304,6 @@ public class FlowTests : IClassFixture<TestApp>
         Assert.Equal(org.Slug, created.Str("organisationSlug"));
         Assert.Null((await visitor.GetOkAsync(org.Url))["membership"]);
         Assert.Equal(orgsBefore.AsArray().Count, (await admin.GetOkAsync("/api/orgs")).AsArray().Count);
-    }
-
-    [Fact]
-    public async Task Concurrent_registration_for_the_same_organisation_slug_returns_one_conflict()
-    {
-        using var firstClient = _app.CreateClient();
-        using var secondClient = _app.CreateClient();
-        var orgName = $"Shared {Guid.NewGuid():N}";
-        var first = firstClient.PostAsJsonAsync("/api/auth/register", new
-        {
-            email = $"first-{Guid.NewGuid():N}@example.com", password = "correct horse", acceptTerms = true, displayName = "First", organisationName = orgName,
-        });
-        var second = secondClient.PostAsJsonAsync("/api/auth/register", new
-        {
-            email = $"second-{Guid.NewGuid():N}@example.com", password = "correct horse", acceptTerms = true, displayName = "Second", organisationName = orgName,
-        });
-        var responses = await Task.WhenAll(first, second);
-        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
-        Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -940,8 +910,8 @@ public class FlowTests : IClassFixture<TestApp>
         var owner = _app.CreateClient();
         var firstName = $"First {Guid.NewGuid():N}"[..20];
         var registered = await owner.PostOkAsync("/api/auth/register", new { email, password = "correct horse", acceptTerms = true, displayName = "Olga", organisationName = firstName });
-        var first = $"/api/orgs/{registered.Str("organisationSlug")}";
-        var second = $"/api/orgs/{(await owner.PostOkAsync("/api/orgs", new { name = $"Second {Guid.NewGuid():N}"[..20] })).Str("slug")}";
+        var first = $"/api/orgs/{(await _app.ApproveAsync(registered["request"]!.Str("id"))).Str("slug")}";
+        var second = $"/api/orgs/{(await _app.CreateOrganisationAsync(owner, new { name = $"Second {Guid.NewGuid():N}"[..20] })).Str("slug")}";
         await owner.PostOkAsync($"{first}/admin/products", new { name = "Beer", priceCents = 250, active = true });
 
         // A fresh browser signs in once, on the front page, and is an admin in both.
@@ -954,8 +924,8 @@ public class FlowTests : IClassFixture<TestApp>
         Assert.Single((await elsewhere.GetOkAsync($"{first}/admin/products")).AsArray());
         Assert.Empty((await elsewhere.GetOkAsync($"{second}/admin/products")).AsArray());
 
-        // Starting one takes a MyTickets account (any, unless Organisations:CreatorEmails says who may), and the
-        // address is taken for sign-up.
+        // Starting one takes a MyTickets account (any), which is a request until platform staff approve it, and the
+        // account is taken for sign-up.
         Assert.Equal(HttpStatusCode.Unauthorized, (await _app.CreateClient().PostAsJsonAsync("/api/orgs", new { name = "Sneaky" })).StatusCode);
         var guest = await _app.NewGuestAsync(first.Split('/').Last());
         Assert.Equal(HttpStatusCode.OK, (await guest.PostAsJsonAsync("/api/orgs", new { name = $"Guest club {Guid.NewGuid():N}"[..20] })).StatusCode);
@@ -1006,7 +976,7 @@ public class ImageAndSettingsTests : IClassFixture<TestApp>
     private async Task<(HttpClient Admin, string Url)> NewOrgAsync()
     {
         var admin = await _app.NewUserAsync("Admin");
-        var created = await admin.PostOkAsync("/api/orgs", new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" });
+        var created = await _app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" });
         return (admin, $"/api/orgs/{created.Str("slug")}");
     }
 
