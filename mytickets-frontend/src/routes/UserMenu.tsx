@@ -57,6 +57,11 @@ export function UserMenu({ me, account }: UserMenuProps) {
           <Link to="/discover" className="menu-item" onClick={close}>
             {t('Browse organisations')}
           </Link>
+          {me.platformRole !== 'None' && (
+            <Link to="/platform" className="menu-item" onClick={close}>
+              {t('Platform')}
+            </Link>
+          )}
 
           <div className="menu-separator" />
           <button

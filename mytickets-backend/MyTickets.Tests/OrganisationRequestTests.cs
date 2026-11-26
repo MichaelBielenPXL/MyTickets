@@ -164,6 +164,7 @@ public class OrganisationRequestTests : IClassFixture<TestApp>
         });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True(MyTickets.Api.Endpoints.OrganisationSlug.IsReserved("request-received"));
+        Assert.True(MyTickets.Api.Endpoints.OrganisationSlug.IsReserved("platform"));
     }
 
     [Fact]
