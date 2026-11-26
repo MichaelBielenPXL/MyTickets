@@ -48,7 +48,7 @@ public class CardTests : IClassFixture<TestApp>
     private static async Task<Org> NewOrgAsync(TestApp app)
     {
         var admin = await app.NewUserAsync("Admin");
-        var slug = (await app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" })).Str("slug");
+        var slug = (await app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20] })).Str("slug");
         var tierId = (await admin.GetOkAsync($"/api/orgs/{slug}"))["tiers"]![0]!.Str("id");
         return new Org(admin, slug, tierId);
     }
@@ -362,7 +362,7 @@ public class CardWritingNeedsAnAddressTests(TestAppWithoutPublicUrl app) : IClas
     public async Task Writing_is_refused_without_a_public_address()
     {
         var admin = await app.NewUserAsync("Admin");
-        var slug = (await app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" })).Str("slug");
+        var slug = (await app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20] })).Str("slug");
         var url = $"/api/orgs/{slug}/admin/cards";
 
         var writing = await admin.GetOkAsync($"{url}/writing");

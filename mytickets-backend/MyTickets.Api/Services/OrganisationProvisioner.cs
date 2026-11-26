@@ -65,7 +65,12 @@ public class OrganisationProvisioner(PlatformDbContext platform, TenantDatabases
             throw;
         }
 
-        await cache.OrganisationChangedAsync(slug);
+        // The organisation exists now; a cache that can't be told only means the list catches up when its entries expire.
+        try { await cache.OrganisationChangedAsync(slug); }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogError(e, "Telling the cache about organisation {Slug} failed", slug);
+        }
         return (organisation, adminUserId);
     }
 }

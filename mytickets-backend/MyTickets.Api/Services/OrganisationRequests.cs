@@ -15,23 +15,24 @@ public class OrganisationRequests(PlatformDbContext platform, OrganisationProvis
     /// <summary>What the person who asked sees of their request.</summary>
     public record Summary(Guid Id, string OrganisationName, OrganisationRequestStatus Status, string? DecisionReason, DateTime CreatedAt, string? OrganisationSlug);
 
-    /// <summary>The name an organisation may be asked for: 2 to 80 characters that make a usable page address.</summary>
-    public static void ValidateName(string name)
+    /// <summary>Everything about a request that can be refused up front, so sign-up can check it before saving an account.</summary>
+    public static void Validate(string name, string? kind, int? expectedEvents, string? message)
     {
+        name = name.Trim();
         if (name.Length is < 2 or > 80) throw AppProblem.BadRequest("Give the organisation a name of 2 to 80 characters.");
         var slug = OrganisationSlug.FromName(name);
         if (slug.Length == 0 || OrganisationSlug.IsReserved(slug)) throw AppProblem.BadRequest("Choose a different organisation name.");
+        if (kind?.Trim().Length > 80) throw AppProblem.BadRequest("The kind of organisation is too long.");
+        if (message?.Trim().Length > 2000) throw AppProblem.BadRequest("The message is too long.");
+        if (expectedEvents is < 0 or > 100000) throw AppProblem.BadRequest("Enter a sensible number of events per year.");
     }
 
     public async Task<OrganisationRequest> SubmitAsync(Account account, string name, string? kind, int? expectedEvents, string? message, string? language)
     {
+        Validate(name, kind, expectedEvents, message);
         name = name.Trim();
-        ValidateName(name);
         kind = kind?.Trim();
         message = message?.Trim();
-        if (kind?.Length > 80) throw AppProblem.BadRequest("The kind of organisation is too long.");
-        if (message?.Length > 2000) throw AppProblem.BadRequest("The message is too long.");
-        if (expectedEvents is < 0 or > 100000) throw AppProblem.BadRequest("Enter a sensible number of events per year.");
         if (await platform.OrganisationRequests.AnyAsync(r => r.AccountId == account.Id && r.Status == OrganisationRequestStatus.Pending))
             throw AppProblem.Conflict("You already have a request waiting for a decision.", "request-pending");
 
@@ -59,39 +60,53 @@ public class OrganisationRequests(PlatformDbContext platform, OrganisationProvis
         // Claimed before anything is created, so two staff members approving at once can't make two organisations.
         await DecideAsync(requestId, OrganisationRequestStatus.Approved, null, decider);
 
+        var owner = await platform.Accounts.AsNoTracking().FirstAsync(a => a.Id == request.AccountId);
+        Organisation created;
         try
         {
-            var owner = await platform.Accounts.AsNoTracking().FirstAsync(a => a.Id == request.AccountId);
-            var baseSlug = OrganisationSlug.FromName(request.OrganisationName);
-            if (baseSlug.Length == 0 || OrganisationSlug.IsReserved(baseSlug))
-                throw AppProblem.BadRequest("This name can no longer be used for an organisation page.");
-
-            // A taken address gets a number added. Try again if someone takes our pick in the same instant.
-            for (var attempt = 0; attempt < 5; attempt++)
-            {
-                var slug = baseSlug;
-                for (var n = 2; await platform.Tenants.AnyAsync(t => t.Slug == slug); n++) slug = $"{baseSlug}-{n}";
-                try
-                {
-                    var (created, _) = await provisioner.CreateAsync(owner, ownerIsNew: false, request.OrganisationName, slug, description: "");
-                    await platform.OrganisationRequests.Where(r => r.Id == requestId)
-                        .ExecuteUpdateAsync(s => s.SetProperty(r => r.TenantId, created.Id));
-                    var link = $"{config["App:PublicUrl"]?.TrimEnd('/')}/{created.Slug}/admin";
-                    await TrySendAsync(PlatformEmails.RequestApproved(owner.Email, created.Name, link, request.Language == "nl"));
-                    return await platform.Tenants.AsNoTracking().FirstAsync(t => t.Id == created.Id);
-                }
-                catch (SlugTakenException) { }
-            }
-            throw AppProblem.Conflict("Could not find a free page address for this name.");
+            created = await CreateOrganisationAsync(request, owner);
         }
         catch
         {
-            // Nothing was created: put the request back so it can be approved again.
+            // Nothing was created (the provisioner undoes its own half-made organisation): put the request back so it can be approved again.
             await platform.OrganisationRequests.Where(r => r.Id == requestId)
                 .ExecuteUpdateAsync(s => s.SetProperty(r => r.Status, OrganisationRequestStatus.Pending)
                     .SetProperty(r => r.DecidedByAccountId, (Guid?)null).SetProperty(r => r.DecidedAt, (DateTime?)null));
             throw;
         }
+
+        // From here the organisation exists, so the request stays approved whatever goes wrong next.
+        try
+        {
+            await platform.OrganisationRequests.Where(r => r.Id == requestId)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.TenantId, created.Id));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogError(e, "Organisation {Slug} was created for request {Request} but linking them failed", created.Slug, requestId);
+        }
+        var link = $"{config["App:PublicUrl"]?.TrimEnd('/')}/{created.Slug}/admin";
+        await TrySendAsync(PlatformEmails.RequestApproved(owner.Email, created.Name, link, request.Language == "nl"));
+        return new Tenant { Id = created.Id, Slug = created.Slug, Name = created.Name, Description = created.Description, LogoKey = created.LogoKey, CreatedAt = created.CreatedAt };
+    }
+
+    /// <summary>A taken address gets a number added. Tries again if someone takes our pick in the same instant.</summary>
+    private async Task<Organisation> CreateOrganisationAsync(OrganisationRequest request, Account owner)
+    {
+        var baseSlug = OrganisationSlug.FromName(request.OrganisationName);
+        if (baseSlug.Length == 0 || OrganisationSlug.IsReserved(baseSlug))
+            throw AppProblem.BadRequest("This name can no longer be used for an organisation page.");
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            var slug = baseSlug;
+            for (var n = 2; await platform.Tenants.AnyAsync(t => t.Slug == slug); n++) slug = $"{baseSlug}-{n}";
+            try
+            {
+                return (await provisioner.CreateAsync(owner, ownerIsNew: false, request.OrganisationName, slug, description: "")).Organisation;
+            }
+            catch (SlugTakenException) { }
+        }
+        throw AppProblem.Conflict("Could not find a free page address for this name.");
     }
 
     public async Task DenyAsync(Guid requestId, Account decider, string reason)

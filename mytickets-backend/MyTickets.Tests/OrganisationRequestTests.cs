@@ -166,6 +166,21 @@ public class OrganisationRequestTests : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task A_refused_request_at_sign_up_leaves_no_account_behind()
+    {
+        var client = _app.CreateClient();
+        var email = $"orphan-{Guid.NewGuid():N}@example.com";
+        var response = await client.PostAsJsonAsync("/api/auth/register", new
+        {
+            email, password = "correct horse", acceptTerms = true, displayName = "Orphan",
+            organisationName = $"Long {Guid.NewGuid():N}", message = new string('x', 2001),
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await client.PostAsJsonAsync("/api/auth/login", new { email, password = "correct horse" })).StatusCode);
+    }
+
+    [Fact]
     public async Task Existing_owner_can_still_manage_after_request_feature()
     {
         var shop = await _app.NewShopAsync();
