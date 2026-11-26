@@ -47,6 +47,10 @@ services:
       Email__Password: ${EMAIL_PASSWORD:-}
       Email__From: ${EMAIL_FROM:-}
       Email__FromName: ${EMAIL_FROM_NAME:-MyTickets}
+      # The platform staff. The account with this email is always the platform administrator; the notification
+      # address receives new organisation requests and contact messages (without it those emails are skipped).
+      Platform__DefaultAdministratorEmail: ${PLATFORM_ADMIN_EMAIL:-}
+      Platform__NotificationEmail: ${PLATFORM_NOTIFICATION_EMAIL:-}
     volumes:
       - api-data:/data
 
