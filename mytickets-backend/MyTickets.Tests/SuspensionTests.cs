@@ -34,11 +34,15 @@ public class SuspensionTests : IClassFixture<TestApp>
         var listed = (await root.GetOkAsync("/api/platform/organisations")).AsArray().Single(o => o!.Str("slug") == shop.Slug)!;
         Assert.Equal("Abuse", listed.Str("suspendedReason"));
         Assert.NotNull(listed["suspendedAt"]);
+        // Still listed for its owner, marked, so the app doesn't open it for them.
+        bool SuspendedIn(JsonNode me) => me["memberships"]!.AsArray().Single(m => m!.Str("slug") == shop.Slug)!["suspended"]!.GetValue<bool>();
+        Assert.True(SuspendedIn(await shop.Admin.GetOkAsync("/api/auth/me")));
 
         await root.PostOkAsync($"/api/platform/organisations/{id}/unsuspend", new { });
         foreach (var (client, url) in urls)
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(url)).StatusCode);
         Assert.Contains((await guest.GetOkAsync("/api/orgs")).AsArray(), o => o!.Str("slug") == shop.Slug);
+        Assert.False(SuspendedIn(await shop.Admin.GetOkAsync("/api/auth/me")));
     }
 
     [Fact]

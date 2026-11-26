@@ -137,6 +137,8 @@ using (var scope = app.Services.CreateScope())
     var platform = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
     await platform.Database.MigrateAsync();
     await platform.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+    // The configured platform administrator's account exists from the start, so nobody else can sign up with it.
+    await scope.ServiceProvider.GetRequiredService<PlatformStaff>().EnsureDefaultAdministratorAsync();
 }
 // Records made before MyTickets accounts existed are linked to accounts, once (see AccountMerge).
 await AccountMerge.RunAsync(app.Services, app.Logger);

@@ -40,20 +40,24 @@ public class TestApp : WebApplicationFactory<Program>
     public const string RootEmail = "root@tickets.test";
 
     private readonly SemaphoreSlim _rootLock = new(1, 1);
-    private bool _rootCreated;
+    private bool _rootClaimed;
 
-    /// <summary>A browser signed in as the default platform administrator (the account is created on first use).</summary>
+    /// <summary>
+    /// A browser signed in as the default platform administrator. The app makes that account at startup without a
+    /// password; the first call gives it one, as "Forgot your password?" would.
+    /// </summary>
     public async Task<HttpClient> PlatformAdminAsync()
     {
         await _rootLock.WaitAsync();
         try
         {
-            if (!_rootCreated)
+            if (!_rootClaimed)
             {
                 using var scope = Services.CreateScope();
                 var accounts = scope.ServiceProvider.GetRequiredService<AccountService>();
-                await accounts.CreateAsync(accounts.New(RootEmail, "Root", "correct horse"));
-                _rootCreated = true;
+                var root = await accounts.FindAsync(RootEmail) ?? throw new InvalidOperationException("The default administrator's account was not made at startup.");
+                await accounts.SetPasswordAsync(root.Id, "correct horse");
+                _rootClaimed = true;
             }
         }
         finally { _rootLock.Release(); }

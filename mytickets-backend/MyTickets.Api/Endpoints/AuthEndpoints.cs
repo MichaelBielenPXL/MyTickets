@@ -19,9 +19,12 @@ public static class AuthEndpoints
     public record ForgotPasswordRequest(string? Email, string? OrganisationSlug, string? Language);
     public record ResetPasswordRequest(string? Token, string? Password);
 
-    /// <summary>An organisation the account has a record at: their role and membership there, and the record itself.</summary>
+    /// <summary>
+    /// An organisation the account has a record at: their role and membership there, and the record itself. Suspended
+    /// ones are still listed (marked) so their owners see them, but the app doesn't open them.
+    /// </summary>
     public record OrganisationRecord(string Slug, string Name, string? LogoUrl, OrgRole? Role, string? Tier, DateTime? ExpiresAt,
-        Guid UserId, string Email, string DisplayName);
+        Guid UserId, string Email, string DisplayName, bool Suspended);
 
     private const string WrongLogin = "Wrong email address or password.";
 
@@ -129,7 +132,7 @@ public static class AuthEndpoints
                 var membership = await db.Memberships.AsNoTracking().Where(m => m.UserId == userId)
                     .Select(m => new { m.Role, Tier = m.Tier.Name, m.ExpiresAt }).FirstOrDefaultAsync();
                 records.Add(new OrganisationRecord(tenant.Slug, tenant.Name, Images.Url(tenant.LogoKey),
-                    membership?.Role, membership?.Tier, membership?.ExpiresAt, user.Id, user.Email, user.DisplayName));
+                    membership?.Role, membership?.Tier, membership?.ExpiresAt, user.Id, user.Email, user.DisplayName, tenant.SuspendedAt is not null));
             }
             var request = await requests.LatestAsync(account.Id);
             return Results.Ok(new

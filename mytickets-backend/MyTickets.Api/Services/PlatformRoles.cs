@@ -8,9 +8,12 @@ namespace MyTickets.Api.Services;
 /// </summary>
 public class PlatformRoles(IConfiguration config)
 {
+    /// <summary>Platform:DefaultAdministratorEmail, normalised like account addresses; null when it is not set.</summary>
+    public string? DefaultAdministratorEmail =>
+        AccountService.Normalise(config["Platform:DefaultAdministratorEmail"]) is { Length: > 0 } email ? email : null;
+
     public bool IsDefaultAdministrator(Account account) =>
-        config["Platform:DefaultAdministratorEmail"] is { Length: > 0 } email
-        && string.Equals(email.Trim(), account.Email, StringComparison.OrdinalIgnoreCase);
+        DefaultAdministratorEmail is { } email && string.Equals(email, account.Email, StringComparison.OrdinalIgnoreCase);
 
     public PlatformRole Effective(Account account) =>
         IsDefaultAdministrator(account) ? PlatformRole.Administrator : account.PlatformRole;

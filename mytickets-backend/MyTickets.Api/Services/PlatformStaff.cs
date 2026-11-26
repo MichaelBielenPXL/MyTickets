@@ -12,11 +12,33 @@ public class PlatformStaff(PlatformDbContext platform, PlatformRoles roles, Pass
 {
     public record Row(Guid Id, string Name, string Email, PlatformRole Role, bool IsDefault);
 
-    public async Task<List<Row>> ListAsync() =>
-        (await platform.Accounts.AsNoTracking().ToListAsync())
-            .Where(a => a.PlatformRole != PlatformRole.None || roles.IsDefaultAdministrator(a))
-            .OrderBy(a => a.DisplayName).ThenBy(a => a.Email)
+    public async Task<List<Row>> ListAsync()
+    {
+        var defaultAdministrator = roles.DefaultAdministratorEmail;
+        return (await platform.Accounts.AsNoTracking()
+                .Where(a => a.PlatformRole != PlatformRole.None || a.Email == defaultAdministrator)
+                .OrderBy(a => a.DisplayName).ThenBy(a => a.Email)
+                .ToListAsync())
             .Select(RowOf).ToList();
+    }
+
+    /// <summary>
+    /// Run at startup: makes the default administrator's account, without a password, when nobody has it yet. Signing up
+    /// with that address is then refused like any taken address, so nobody becomes administrator by registering it first;
+    /// whoever owns the inbox sets the password with "Forgot your password?".
+    /// </summary>
+    public async Task EnsureDefaultAdministratorAsync()
+    {
+        if (roles.DefaultAdministratorEmail is not { } address) return;
+        if (await platform.Accounts.AnyAsync(a => a.Email == address)) return;
+        platform.Accounts.Add(new Account
+        {
+            Id = Guid.NewGuid(), Email = address, DisplayName = address.Split('@')[0], CreatedAt = clock.GetUtcNow().UtcDateTime,
+        });
+        // Another instance starting at the same moment made it first: that's fine.
+        try { await platform.SaveChangesAsync(); }
+        catch (DbUpdateException) { platform.ChangeTracker.Clear(); }
+    }
 
     /// <summary>
     /// Makes the address staff: an account that exists and has no platform role becomes Staff (no email); a new
@@ -25,7 +47,7 @@ public class PlatformStaff(PlatformDbContext platform, PlatformRoles roles, Pass
     public async Task<Row> AddAsync(string? name, string? email, string site, string? language)
     {
         var address = AccountService.Normalise(email);
-        if (address.Length is < 5 or > 200 || !address.Contains('@')) throw AppProblem.BadRequest("Enter a valid email address.");
+        if (!AccountService.IsPlausibleEmail(address)) throw AppProblem.BadRequest("Enter a valid email address.");
 
         var account = await platform.Accounts.FirstOrDefaultAsync(a => a.Email == address);
         if (account is not null)

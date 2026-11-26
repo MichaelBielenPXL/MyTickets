@@ -63,7 +63,7 @@ public class OrganisationRequestTests : IClassFixture<TestApp>
         var membership = me["memberships"]!.AsArray().Single(m => m!.Str("slug") == slug);
         Assert.Equal("Admin", membership!.Str("role"));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/orgs/{slug}/admin/events")).StatusCode);
-        Assert.Contains($"/{slug}/admin", Assert.Single(_app.Emails.To(email)).Text);
+        Assert.Contains($"https://tickets.test/{slug}/admin", Assert.Single(_app.Emails.To(email)).Text);
         var mine = await client.GetOkAsync("/api/orgs/requests/mine");
         Assert.Equal("Approved", mine.Str("status"));
         Assert.Equal(slug, mine.Str("organisationSlug"));
@@ -188,5 +188,20 @@ public class OrganisationRequestTests : IClassFixture<TestApp>
         var shop = await _app.NewShopAsync();
         Assert.Equal(HttpStatusCode.OK, (await shop.Admin.GetAsync($"{shop.Url}/admin/events")).StatusCode);
         Assert.True((await shop.Admin.GetOkAsync("/api/auth/me"))["isOwner"]!.GetValue<bool>());
+    }
+}
+
+public class ApprovalEmailWithoutPublicUrlTests(TestAppWithoutPublicUrl app) : IClassFixture<TestAppWithoutPublicUrl>
+{
+    [Fact]
+    public async Task The_approval_email_links_to_the_address_the_site_was_reached_at()
+    {
+        var email = $"early-{Guid.NewGuid():N}@example.com";
+        var registered = await app.CreateClient().PostOkAsync("/api/auth/register", new
+        {
+            email, password = "correct horse", acceptTerms = true, displayName = "Early", organisationName = $"Early {Guid.NewGuid():N}"[..20],
+        });
+        var slug = (await app.ApproveAsync(registered["request"]!.Str("id"))).Str("slug");
+        Assert.Contains($"http://localhost/{slug}/admin", Assert.Single(app.Emails.To(email)).Text);
     }
 }

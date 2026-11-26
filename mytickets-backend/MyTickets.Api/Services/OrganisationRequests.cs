@@ -53,14 +53,17 @@ public class OrganisationRequests(PlatformDbContext platform, OrganisationProvis
         return request;
     }
 
-    /// <summary>Creates the organisation, owned by whoever asked. Returns it.</summary>
-    public async Task<Tenant> ApproveAsync(Guid requestId, Account decider)
+    /// <summary>
+    /// Creates the organisation, owned by whoever asked, and returns its page address. <paramref name="site"/> is the
+    /// address the link in the approval email points to.
+    /// </summary>
+    public async Task<string> ApproveAsync(Guid requestId, Account decider, string site)
     {
         var request = await FindAsync(requestId);
+        var owner = await OwnerOfAsync(request);
         // Claimed before anything is created, so two staff members approving at once can't make two organisations.
         await DecideAsync(requestId, OrganisationRequestStatus.Approved, null, decider);
 
-        var owner = await platform.Accounts.AsNoTracking().FirstAsync(a => a.Id == request.AccountId);
         Organisation created;
         try
         {
@@ -85,9 +88,9 @@ public class OrganisationRequests(PlatformDbContext platform, OrganisationProvis
         {
             log.LogError(e, "Organisation {Slug} was created for request {Request} but linking them failed", created.Slug, requestId);
         }
-        var link = $"{config["App:PublicUrl"]?.TrimEnd('/')}/{created.Slug}/admin";
+        var link = $"{site.TrimEnd('/')}/{created.Slug}/admin";
         await TrySendAsync(PlatformEmails.RequestApproved(owner.Email, created.Name, link, request.Language == "nl"));
-        return new Tenant { Id = created.Id, Slug = created.Slug, Name = created.Name, Description = created.Description, LogoKey = created.LogoKey, CreatedAt = created.CreatedAt };
+        return created.Slug;
     }
 
     /// <summary>A taken address gets a number added. Tries again if someone takes our pick in the same instant.</summary>
@@ -115,8 +118,8 @@ public class OrganisationRequests(PlatformDbContext platform, OrganisationProvis
         if (reason.Length == 0) throw AppProblem.BadRequest("Give a reason for denying the request.");
         if (reason.Length > 1000) throw AppProblem.BadRequest("The reason is too long.");
         var request = await FindAsync(requestId);
+        var owner = await OwnerOfAsync(request);
         await DecideAsync(requestId, OrganisationRequestStatus.Denied, reason, decider);
-        var owner = await platform.Accounts.AsNoTracking().FirstAsync(a => a.Id == request.AccountId);
         await TrySendAsync(PlatformEmails.RequestDenied(owner.Email, request.OrganisationName, reason, request.Language == "nl"));
     }
 
@@ -129,6 +132,10 @@ public class OrganisationRequests(PlatformDbContext platform, OrganisationProvis
             select new Summary(r.Id, r.OrganisationName, r.Status, r.DecisionReason, r.CreatedAt,
                 platform.Tenants.Where(t => t.Id == r.TenantId).Select(t => t.Slug).FirstOrDefault())
         ).FirstOrDefaultAsync();
+
+    /// <summary>Read before the decision is recorded, so a missing account never leaves a request decided but not acted on.</summary>
+    private async Task<Account> OwnerOfAsync(OrganisationRequest request) =>
+        await platform.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.Id == request.AccountId) ?? throw AppProblem.NotFound("Account not found.");
 
     private async Task<OrganisationRequest> FindAsync(Guid id) =>
         await platform.OrganisationRequests.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id) ?? throw AppProblem.NotFound("Request not found.");

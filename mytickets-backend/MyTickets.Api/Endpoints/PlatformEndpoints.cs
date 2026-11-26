@@ -38,8 +38,8 @@ public static class PlatformEndpoints
                 }).ToListAsync());
         });
 
-        platform.MapPost("/requests/{id:guid}/approve", async (Guid id, HttpContext http, OrganisationRequests requests) =>
-            Results.Ok(new { (await requests.ApproveAsync(id, http.PlatformAccount())).Slug }));
+        platform.MapPost("/requests/{id:guid}/approve", async (Guid id, HttpContext http, OrganisationRequests requests, IConfiguration config) =>
+            Results.Ok(new { Slug = await requests.ApproveAsync(id, http.PlatformAccount(), Http.SiteAddress(http, config)) }));
 
         platform.MapPost("/requests/{id:guid}/deny", async (Guid id, DenyRequest req, HttpContext http, OrganisationRequests requests) =>
         {
