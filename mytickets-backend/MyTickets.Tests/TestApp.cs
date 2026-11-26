@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using MyTickets.Api.Services;
 using MyTickets.Api.Services.Email;
 
 namespace MyTickets.Tests;
@@ -29,8 +30,31 @@ public class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("Storage:Folder", _dbPath + "-images");
         // Where issued cards' links point; writing cards is refused without it.
         builder.UseSetting("App:PublicUrl", PublicUrl);
+        builder.UseSetting("Platform:DefaultAdministratorEmail", RootEmail);
+        builder.UseSetting("Platform:NotificationEmail", "platform@tickets.test");
         // Emails are kept for the test to read instead of being sent.
         builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
+    }
+
+    /// <summary>The default platform administrator's address.</summary>
+    public const string RootEmail = "root@tickets.test";
+
+    private bool _rootCreated;
+
+    /// <summary>A browser signed in as the default platform administrator (the account is created on first use).</summary>
+    public async Task<HttpClient> PlatformAdminAsync()
+    {
+        if (!_rootCreated)
+        {
+            using var scope = Services.CreateScope();
+            var accounts = scope.ServiceProvider.GetRequiredService<AccountService>();
+            await accounts.CreateAsync(accounts.New(RootEmail, "Root", "correct horse"));
+            _rootCreated = true;
+        }
+        var client = CreateClient();
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = RootEmail, password = "correct horse" });
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return client;
     }
 
     /// <summary>Every email the app sent during this run.</summary>

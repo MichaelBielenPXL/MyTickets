@@ -17,4 +17,6 @@ public class Account
     /// <summary>When they agreed to the terms of service and privacy policy, and which version (see <see cref="Services.Legal"/>).</summary>
     public DateTime? TermsAcceptedAt { get; set; }
     public string? TermsVersion { get; set; }
+    /// <summary>Stored role on the platform; the default administrator is one regardless (see <see cref="Services.PlatformRoles"/>).</summary>
+    public PlatformRole PlatformRole { get; set; }
 }
