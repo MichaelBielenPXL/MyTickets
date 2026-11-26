@@ -114,6 +114,7 @@ export function aMembership(overrides: object = {}) {
     role: 'Member',
     tier: 'Premium',
     expiresAt: null,
+    suspended: false,
     userId: 'user-1',
     email: 'olga@example.com',
     displayName: 'Olga Organiser',

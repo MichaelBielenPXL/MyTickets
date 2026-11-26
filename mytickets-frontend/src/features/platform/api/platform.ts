@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { PlatformRole } from '@/features/auth'
+import { type PlatformRole, meQueryKey } from '@/features/auth'
 import { api } from '@/lib/api-client'
 import { getLanguage } from '@/lib/i18n'
 
@@ -74,9 +74,11 @@ function usePlatformMutation<V>(keys: readonly (readonly string[])[], run: (valu
 }
 
 export function useApproveRequest() {
-  // Approving creates an organisation, so that list changes too.
-  return usePlatformMutation([platformKeys.allRequests, platformKeys.organisations], (id: string) =>
-    api.post<{ slug: string }>(`/platform/requests/${id}/approve`),
+  // Approving creates an organisation, so that list changes too, and so do the approver's own organisations when
+  // they approved their own request.
+  return usePlatformMutation(
+    [platformKeys.allRequests, platformKeys.organisations, meQueryKey],
+    (id: string) => api.post<{ slug: string }>(`/platform/requests/${id}/approve`),
   )
 }
 

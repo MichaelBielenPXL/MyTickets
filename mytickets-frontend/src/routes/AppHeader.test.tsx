@@ -51,6 +51,14 @@ describe('start page', () => {
     expect(await screen.findByRole('heading', { name: 'Night Owls', level: 1 })).toBeInTheDocument()
   })
 
+  it('passes over an organisation that is suspended, even the one you used last', async () => {
+    localStorage.setItem('mytickets:last-organisation', 'jazz-cellar')
+    signedInAs(aMe({ memberships: [{ ...jazz, suspended: true }, aMembership()] }))
+    renderApp(<AppRoutes />, { at: '/', path: '*' })
+
+    expect(await screen.findByRole('heading', { name: 'Night Owls', level: 1 })).toBeInTheDocument()
+  })
+
   it('shows the organisations to choose from when you have not joined any', async () => {
     signedInAs(aMe({ memberships: [] }))
     server.use(http.get(apiUrl('/orgs'), () => HttpResponse.json([])))
@@ -96,6 +104,24 @@ describe('organisation switcher', () => {
     renderApp(<AppRoutes />, { at: '/discover', path: '*' })
 
     expect((await tabs()).getByRole('link', { name: 'Manage' })).toHaveAttribute('href', '/jazz-cellar/admin')
+  })
+})
+
+describe('pages of the site itself', () => {
+  beforeEach(() => localStorage.clear())
+
+  it.each(['/request-received', '/platform'])('never treats %s as an organisation', async (at) => {
+    signedInAs(aMe({ memberships: [], platformRole: 'Staff' }))
+    server.use(
+      http.get(apiUrl('/orgs/requests/mine'), () => HttpResponse.json(null)),
+      http.get(apiUrl('/platform/requests'), () => HttpResponse.json([])),
+    )
+    renderApp(<AppRoutes />, { at, path: '*' })
+
+    expect(await screen.findByRole('button', { name: 'Account menu' })).toBeInTheDocument()
+    expect(screen.queryByText('Visiting')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Log in' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Organisation' })).not.toBeInTheDocument()
   })
 })
 

@@ -978,6 +978,38 @@ export const nl: Record<string, string> = {
   'Your membership has expired. Renew it to buy tickets.':
     'Je lidmaatschap is verlopen. Vernieuw het om tickets te kopen.',
   'Your name is too long.': 'Je naam is te lang.',
+  // The platform area, organisation requests, suspension and the contact form.
+  'Account not found.': 'Account niet gevonden.',
+  'Choose a role: None, Staff or Administrator.': 'Kies een rol: Geen, Medewerker of Beheerder.',
+  'Could not find a free page address for this name.': 'Geen vrij paginaadres gevonden voor deze naam.',
+  'Dates look like 2026-11-22.': 'Datums zien eruit als 2026-11-22.',
+  'Enter a name of up to 100 characters.': 'Vul een naam in van hoogstens 100 tekens.',
+  'Enter a sensible number of events per year.': 'Vul een redelijk aantal evenementen per jaar in.',
+  'Give a reason for denying the request.': 'Geef een reden om de aanvraag te weigeren.',
+  'Only the default administrator can grant or remove the Administrator role.':
+    'Alleen de standaardbeheerder kan de rol Beheerder geven of afnemen.',
+  'Platform staff only.': 'Alleen voor medewerkers van het platform.',
+  'Request not found.': 'Aanvraag niet gevonden.',
+  'Say why the organisation is suspended.': 'Zeg waarom de organisatie opgeschort wordt.',
+  'Sign in to start an organisation.': 'Meld je aan om een organisatie te starten.',
+  "The default administrator can't be changed.": 'De standaardbeheerder kan niet gewijzigd worden.',
+  'The end date comes before the start date.': 'De einddatum valt voor de begindatum.',
+  'The kind of organisation is too long.': 'De soort organisatie is te lang.',
+  'The message is too long.': 'Het bericht is te lang.',
+  'The organisation name is too long.': 'De naam van de organisatie is te lang.',
+  'The reason is too long.': 'De reden is te lang.',
+  'There are no details to bring over from there.': 'Daar zijn geen gegevens om over te nemen.',
+  'There is already a MyTickets account with this email address.':
+    'Er is al een MyTickets-account met dit e-mailadres.',
+  'There is already a MyTickets account with this email address. Sign in instead.':
+    'Er is al een MyTickets-account met dit e-mailadres. Meld je in de plaats daarvan aan.',
+  'This name can no longer be used for an organisation page.':
+    'Deze naam kan niet meer gebruikt worden voor een organisatiepagina.',
+  'This organisation is suspended.': 'Deze organisatie is opgeschort.',
+  'This request was already decided.': 'Over deze aanvraag is al beslist.',
+  'Write a message of 10 to 2000 characters.': 'Schrijf een bericht van 10 tot 2000 tekens.',
+  'You already have a request waiting for a decision.':
+    'Je hebt al een aanvraag die op een beslissing wacht.',
   'Already checked in.': 'Al binnen.',
   'Fill in your details first.': 'Vul eerst je gegevens in.',
   'Online payments are not available yet. Pay with your tokens, or ask the organisers.':
@@ -1132,4 +1164,7 @@ export const nl: Record<string, string> = {
   'Add a staff member': 'Medewerker toevoegen',
   'Add staff member': 'Medewerker toevoegen',
   'Default administrator': 'Standaardbeheerder',
+  'This organisation is currently unavailable': 'Deze organisatie is momenteel niet beschikbaar',
+  'Requested on {date}': 'Aangevraagd op {date}',
+  'Created on {date}': 'Aangemaakt op {date}',
 }

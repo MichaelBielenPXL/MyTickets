@@ -34,7 +34,13 @@ describe('PlatformPage', () => {
     signedInAs('Staff')
     let pending = [aRequest()]
     const approved: string[] = []
+    let meLoads = 0
     server.use(
+      // Approving your own request makes you an organisation's owner: your own organisations reload.
+      http.get(apiUrl('/auth/me'), () => {
+        meLoads++
+        return HttpResponse.json(aMe({ platformRole: 'Staff' }))
+      }),
       http.get(apiUrl('/platform/requests'), ({ request }) =>
         HttpResponse.json(new URL(request.url).searchParams.get('status') === 'Pending' ? pending : []),
       ),
@@ -47,10 +53,13 @@ describe('PlatformPage', () => {
     const { user } = renderApp(<PlatformPage />, page)
 
     expect(await screen.findByText('Night Owls')).toBeInTheDocument()
+    expect(screen.getByText('Requested on 20/11/2026')).toBeInTheDocument()
+    const loadsBefore = meLoads
     await user.click(screen.getByRole('button', { name: 'Approve' }))
 
     await waitFor(() => expect(screen.queryByText('Night Owls')).not.toBeInTheDocument())
     expect(approved).toEqual(['r1'])
+    await waitFor(() => expect(meLoads).toBeGreaterThan(loadsBefore))
   })
 
   it('needs a reason before denying', async () => {
@@ -129,6 +138,7 @@ describe('PlatformPage', () => {
     const { user } = renderApp(<PlatformPage />, page)
 
     await user.click(await screen.findByRole('button', { name: 'Organisations' }))
+    expect(await screen.findByText(/Created on 01\/11\/2026/)).toBeInTheDocument()
     await user.click(await screen.findByRole('button', { name: 'Suspend' }))
     const dialog = within(screen.getByRole('alertdialog'))
     await user.type(dialog.getByLabelText('Reason'), 'Fraud')

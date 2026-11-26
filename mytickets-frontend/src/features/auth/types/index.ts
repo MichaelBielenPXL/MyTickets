@@ -12,6 +12,8 @@ export interface Membership {
   role: Role | null
   tier: string | null
   expiresAt: string | null
+  /** Suspended by MyTickets: still listed, but nothing there can be used until it is lifted. */
+  suspended: boolean
   userId: string
   email: string
   displayName: string
