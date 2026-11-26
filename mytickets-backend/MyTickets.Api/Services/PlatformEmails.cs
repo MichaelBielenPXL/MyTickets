@@ -104,4 +104,19 @@ public static class PlatformEmails
 
                 MyTickets
                 """);
+
+    /// <summary>
+    /// To the platform: a message from the contact form. The sender's address leads the body (there is no Reply-To),
+    /// and line breaks are stripped from the name so it cannot add headers through the subject.
+    /// </summary>
+    public static EmailMessage ContactMessage(string to, string name, string email, string? organisation, string message) =>
+        new(to, $"MyTickets contact: {name.ReplaceLineEndings(" ")}",
+            $"""
+            {email}
+
+            Name: {name}
+            Organisation: {(string.IsNullOrWhiteSpace(organisation) ? "-" : organisation)}
+
+            {message}
+            """);
 }

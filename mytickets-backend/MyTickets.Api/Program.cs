@@ -197,6 +197,7 @@ app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapAuth();
+app.MapContact();
 app.MapPublicOrgs();
 app.MapMe();
 app.MapOrgs();

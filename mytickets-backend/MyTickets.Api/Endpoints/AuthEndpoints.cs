@@ -36,7 +36,7 @@ public static class AuthEndpoints
         {
             var email = AccountService.Normalise(req.Email);
             var name = req.DisplayName?.Trim() ?? "";
-            if (email.Length is < 5 or > 200 || !email.Contains('@')) return Http.Error(400, "Enter a valid email address.");
+            if (!AccountService.IsPlausibleEmail(email)) return Http.Error(400, "Enter a valid email address.");
             // A name is only asked of organisers here; members give theirs with their other details when they join.
             var organiserSignUp = string.IsNullOrWhiteSpace(req.JoinOrganisationSlug);
             if (organiserSignUp && name.Length is < 2 or > 80) return Http.Error(400, "Enter your name.");

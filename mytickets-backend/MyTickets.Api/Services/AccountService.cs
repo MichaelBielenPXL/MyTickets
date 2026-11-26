@@ -15,6 +15,9 @@ public class AccountService(PlatformDbContext platform, TenantScopes scopes, IPa
 
     public static string Normalise(string? email) => email?.Trim().ToLowerInvariant() ?? "";
 
+    /// <summary>Whether a normalised address is plausible enough to accept (the check sign-up uses).</summary>
+    public static bool IsPlausibleEmail(string email) => email.Length is >= 5 and <= 200 && email.Contains('@');
+
     public Task<Account?> FindAsync(string email)
     {
         var address = Normalise(email);
