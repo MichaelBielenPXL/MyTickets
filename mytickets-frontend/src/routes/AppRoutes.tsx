@@ -14,6 +14,7 @@ import {
   StartPage,
 } from '@/features/organisations'
 import { CheckoutPage } from '@/features/payments'
+import { PlatformPage } from '@/features/platform'
 import { StaffPage, TillPage } from '@/features/staff'
 import { TicketsPage } from '@/features/tickets'
 import { WalletPage } from '@/features/wallet'
@@ -45,6 +46,7 @@ export function AppRoutes() {
         <Route path="/" element={<StartPage />} />
         <Route path="/discover" element={<HomePage />} />
         <Route path="/request-received" element={<RequestReceivedPage />} />
+        <Route path="/platform" element={<PlatformPage />} />
         <Route path="/:slug/join" element={<JoinPage />} />
         <Route path="/:slug/profile" element={<ProfilePage />} />
         <Route path="/:slug/tickets" element={<TicketsPage />} />
