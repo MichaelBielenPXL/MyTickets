@@ -19,7 +19,7 @@ public class MemberPassTests : IClassFixture<TestApp>
     private async Task<(HttpClient Admin, string Url, HttpClient Member)> OrgWithMemberAsync(TestApp app)
     {
         var admin = await app.NewUserAsync("Admin");
-        var slug = (await app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" })).Str("slug");
+        var slug = (await app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20] })).Str("slug");
         var url = $"/api/orgs/{slug}";
         var tierId = (await admin.GetOkAsync(url))["tiers"]![0]!.Str("id");
         var member = await app.NewGuestAsync(slug, "Pass");

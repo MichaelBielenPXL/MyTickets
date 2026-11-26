@@ -56,7 +56,7 @@ public static class AuthEndpoints
 
             // Checked before the account is made, so a refused name never leaves an account behind.
             var orgName = req.OrganisationName?.Trim() ?? "";
-            OrganisationRequests.ValidateName(orgName);
+            OrganisationRequests.Validate(orgName, req.Kind, req.ExpectedEventsPerYear, req.Message);
             var owner = accounts.New(email, name, req.Password!);
             await accounts.CreateAsync(owner);
             // Not an organisation yet: platform staff decide on the request first.

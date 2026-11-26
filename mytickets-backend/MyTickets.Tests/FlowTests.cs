@@ -17,7 +17,7 @@ public class FlowTests : IClassFixture<TestApp>
     private async Task<Org> NewOrgAsync()
     {
         var admin = await _app.NewUserAsync("Admin");
-        var created = await _app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" });
+        var created = await _app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20] });
         var slug = created.Str("slug");
         var org = await admin.GetOkAsync($"/api/orgs/{slug}");
         return new Org(admin, slug, org["tiers"]![0]!.Str("id"));
@@ -66,7 +66,7 @@ public class FlowTests : IClassFixture<TestApp>
     {
         var admin = await _app.NewUserAsync("Slug owner");
         var takenName = $"Dance {Guid.NewGuid():N}";
-        var taken = await _app.CreateOrganisationAsync(admin, new { name = takenName, description = "" });
+        var taken = await _app.CreateOrganisationAsync(admin, new { name = takenName });
         using var client = _app.CreateClient();
 
         var available = await client.GetOkAsync("/api/public/orgs/slug-availability?name=New%20Dance%20Club");
@@ -976,7 +976,7 @@ public class ImageAndSettingsTests : IClassFixture<TestApp>
     private async Task<(HttpClient Admin, string Url)> NewOrgAsync()
     {
         var admin = await _app.NewUserAsync("Admin");
-        var created = await _app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" });
+        var created = await _app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20] });
         return (admin, $"/api/orgs/{created.Str("slug")}");
     }
 
