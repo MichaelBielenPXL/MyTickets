@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { ErrorNote, QueryResult } from '@/components'
 import { t } from '@/lib/i18n'
+import { dateOnly } from '@/utils/format'
 
 import {
   type PlatformOrganisation,
@@ -28,7 +29,10 @@ export function OrganisationsPanel() {
               <li key={organisation.id} className="panel spread">
                 <div>
                   <strong>{organisation.name}</strong>
-                  <p className="muted">/{organisation.slug}</p>
+                  <p className="muted">
+                    /{organisation.slug} ·{' '}
+                    {t('Created on {date}', { date: dateOnly(organisation.createdAt) })}
+                  </p>
                   <p className="muted">{organisation.owners.join(', ')}</p>
                   {organisation.suspendedAt && (
                     <p className="note error">

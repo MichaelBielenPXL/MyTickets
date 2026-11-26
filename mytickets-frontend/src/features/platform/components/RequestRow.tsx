@@ -1,4 +1,5 @@
 import { Trans, t } from '@/lib/i18n'
+import { dateOnly } from '@/utils/format'
 
 import type { PlatformRequest } from '../api/platform'
 
@@ -20,6 +21,7 @@ export function RequestRow({ request, busy, onApprove, onDeny }: RequestRowProps
           <p className="muted">
             {requester.name} · {requester.email}
           </p>
+          <p className="muted">{t('Requested on {date}', { date: dateOnly(request.createdAt) })}</p>
         </div>
         {request.status === 'Pending' ? (
           <div className="row">
