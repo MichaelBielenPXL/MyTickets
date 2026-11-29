@@ -14,6 +14,13 @@ public static class Http
     public static IResult Suspended() => Results.Json(
         new { error = "This organisation is suspended.", code = "organisation-suspended" }, statusCode: StatusCodes.Status423Locked);
 
+    /// <summary>The answer for anything that belongs to an organisation its own admins paused.</summary>
+    public static IResult Paused() => Results.Json(
+        new { error = "This organisation is paused.", code = "organisation-paused" }, statusCode: StatusCodes.Status423Locked);
+
+    /// <summary>Why an organisation can't be used right now: its admins paused it, or the platform suspended it.</summary>
+    public static IResult Unavailable(bool pausedByOwner) => pausedByOwner ? Paused() : Suspended();
+
     public static IResult Error(int status, string message) => Results.Json(new { error = message }, statusCode: status);
 
     /// <summary>The address people reach this site at, for links in emails: App:PublicUrl when set, otherwise this request's.</summary>

@@ -16,6 +16,9 @@ public class Organisation
     /// <summary>Copied from the platform record (<see cref="Tenant.SuspendedAt"/>); not stored in the organisation's own database.</summary>
     [NotMapped]
     public DateTime? SuspendedAt { get; set; }
+    /// <summary>Copied from <see cref="Tenant.PausedByOwner"/>; not stored in the organisation's own database.</summary>
+    [NotMapped]
+    public bool PausedByOwner { get; set; }
     /// <summary>Which details are asked from members, see <see cref="Services.ProfileFields"/>. Empty: the defaults.</summary>
     public string ProfileFieldsJson { get; set; } = "";
     /// <summary>How its printed cards look, see <see cref="Services.CardDesigns"/>. Empty: the defaults.</summary>

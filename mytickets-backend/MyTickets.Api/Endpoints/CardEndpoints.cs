@@ -30,9 +30,9 @@ public static class CardEndpoints
                 from c in platform.CardCodes.AsNoTracking()
                 join t in platform.Tenants.AsNoTracking() on c.TenantId equals t.Id
                 where c.Code == normal
-                select new { t.Slug, t.SuspendedAt }).FirstOrDefaultAsync();
+                select new { t.Slug, t.SuspendedAt, t.PausedByOwner }).FirstOrDefaultAsync();
             if (tenant is null) return Http.Error(404, "This card is not known.");
-            return tenant.SuspendedAt is null ? Results.Ok(new { tenant.Slug }) : Http.Suspended();
+            return tenant.SuspendedAt is null ? Results.Ok(new { tenant.Slug }) : Http.Unavailable(tenant.PausedByOwner);
         });
 
         // A member's phone after tapping a card: whose card is this, and claim it.

@@ -1,5 +1,7 @@
 export { CardReader } from './CardReader'
 export { ErrorNote } from './ErrorNote'
+export { OrganisationUnavailable } from './OrganisationUnavailable'
+export { isPausedByOwner } from './organisationErrors'
 export { Field } from './Field'
 export { Loading } from './Loading'
 export { QueryResult } from './QueryResult'

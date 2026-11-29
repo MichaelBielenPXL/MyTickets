@@ -865,6 +865,21 @@ export const nl: Record<string, string> = {
   Footer: 'Voettekst',
   Contact: 'Contact',
 
+  // ---- Pausing an organisation ----
+  'Resume organisation': 'Organisatie hervatten',
+  'Pause organisation': 'Organisatie pauzeren',
+  'Closes the organisation to guests, members and staff until you resume it. Nothing is deleted; only admins can resume it.':
+    'Sluit de organisatie voor gasten, leden en medewerkers tot je ze hervat. Er wordt niets verwijderd; alleen beheerders kunnen ze hervatten.',
+  'Pause organisation…': 'Organisatie pauzeren…',
+  'Pause {name}?': '{name} pauzeren?',
+  'Nobody can use the organisation until an admin resumes it.':
+    'Niemand kan de organisatie gebruiken tot een beheerder ze hervat.',
+  'Type {name} to confirm': 'Typ {name} om te bevestigen',
+  'This organisation is paused. Resume it under Manage.':
+    'Deze organisatie is gepauzeerd. Hervat ze in Beheer.',
+  'Go to Manage': 'Naar Beheer',
+  'Paused by its admins': 'Gepauzeerd door de beheerders',
+
   // ---- Messages from the server ----
   'A discount is between 0 and 100 percent.': 'Een korting ligt tussen 0 en 100 procent.',
   'An invite code is 4 to 40 characters.': 'Een uitnodigingscode heeft 4 tot 40 tekens.',
@@ -1006,6 +1021,11 @@ export const nl: Record<string, string> = {
   'This name can no longer be used for an organisation page.':
     'Deze naam kan niet meer gebruikt worden voor een organisatiepagina.',
   'This organisation is suspended.': 'Deze organisatie is opgeschort.',
+  'This organisation is paused.': 'Deze organisatie is gepauzeerd.',
+  'This organisation is already paused.': 'Deze organisatie is al gepauzeerd.',
+  "Type the organisation's name exactly to pause it.":
+    'Typ de naam van de organisatie precies over om ze te pauzeren.',
+  "This organisation isn't paused.": 'Deze organisatie is niet gepauzeerd.',
   'This request was already decided.': 'Over deze aanvraag is al beslist.',
   'Write a message of 10 to 2000 characters.': 'Schrijf een bericht van 10 tot 2000 tekens.',
   'You already have a request waiting for a decision.':
