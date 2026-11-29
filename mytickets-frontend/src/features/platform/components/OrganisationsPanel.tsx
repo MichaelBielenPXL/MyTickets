@@ -43,13 +43,14 @@ export function OrganisationsPanel() {
                 {organisation.suspendedAt ? (
                   <button
                     type="button"
+                    className="btn"
                     onClick={() => unsuspend.mutate(organisation.id)}
                     disabled={unsuspend.isPending}
                   >
                     {t('Unsuspend')}
                   </button>
                 ) : (
-                  <button type="button" onClick={() => setSuspending(organisation)}>
+                  <button type="button" className="btn danger" onClick={() => setSuspending(organisation)}>
                     {t('Suspend')}
                   </button>
                 )}

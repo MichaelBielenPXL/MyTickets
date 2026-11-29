@@ -34,7 +34,7 @@ export function AddStaffForm() {
         <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
       </Field>
       <ErrorNote error={add.error} />
-      <button type="submit" className="primary" disabled={add.isPending}>
+      <button type="submit" className="btn primary" disabled={add.isPending}>
         {t('Add staff member')}
       </button>
     </form>
