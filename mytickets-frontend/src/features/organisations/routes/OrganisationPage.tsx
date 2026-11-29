@@ -1,7 +1,8 @@
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
-import { ErrorNote, Loading, QueryResult } from '@/components'
+import { ErrorNote, Loading, QueryResult, isPausedByOwner } from '@/components'
 import { ContinueWithEmail, useMe } from '@/features/auth'
+import { t } from '@/lib/i18n'
 
 import { useOrganisation, usePublicOrganisation } from '../api/organisations'
 import { JoinOptions } from '../components/JoinOptions'
@@ -44,6 +45,21 @@ export function OrganisationPage() {
   }
 
   const org = organisation.data
+  // Paused by its own admins: they still get in through Manage to resume it.
+  const isAdminHere = me.data.memberships.some((m) => m.slug === slug && m.role === 'Admin')
+  if (!org && isAdminHere && isPausedByOwner(organisation.error)) {
+    return (
+      <main className="stack">
+        <ErrorNote error={organisation.error} />
+        <p>{t('This organisation is paused. Resume it under Manage.')}</p>
+        <p>
+          <Link to={`/${slug}/admin`} className="btn primary">
+            {t('Go to Manage')}
+          </Link>
+        </p>
+      </main>
+    )
+  }
   if (!org) return <main>{organisation.error ? <ErrorNote error={organisation.error} /> : <Loading />}</main>
   const hasWorkingMembership = org.membership?.active === true
 

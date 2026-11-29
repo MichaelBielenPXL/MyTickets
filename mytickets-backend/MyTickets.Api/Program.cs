@@ -183,9 +183,10 @@ app.Use(async (http, next) =>
             await Http.Error(404, "Organisation not found.").ExecuteAsync(http);
             return;
         }
-        if (organisation.SuspendedAt is not null)
+        var stillManageable = organisation.PausedByOwner && PausedAccess.Allows(http.Request, slug);
+        if (organisation.SuspendedAt is not null && !stillManageable)
         {
-            await Http.Suspended().ExecuteAsync(http);
+            await Http.Unavailable(organisation.PausedByOwner).ExecuteAsync(http);
             return;
         }
         await http.RequestServices.GetRequiredService<TenantDatabases>().EnsureReadyAsync(organisation.Id);

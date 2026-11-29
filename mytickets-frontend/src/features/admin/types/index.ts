@@ -17,6 +17,8 @@ export interface OrganisationSettings {
   logoUrl: string | null
   /** "#rrggbb", or null for the house colour. */
   brandColor: string | null
+  /** Its admins paused it: closed to everyone else until they resume it. */
+  pausedByOwner: boolean
 }
 
 export type OrganisationSettingsInput = Pick<

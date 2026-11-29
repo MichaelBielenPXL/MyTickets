@@ -17,6 +17,7 @@ import { useOrganisationSettings, useUpdateOrganisation } from '../api/admin'
 import type { OrganisationSettings, StoredImage } from '../types'
 import { ImageField } from './ImageField'
 import { MemberFieldsPanel } from './MemberFieldsPanel'
+import { PausePanel } from './PausePanel'
 
 type SettingsTabProps = {
   slug: string
@@ -34,6 +35,7 @@ export function SettingsTab({ slug }: SettingsTabProps) {
         {(saved) => <SettingsForm key={JSON.stringify(saved)} slug={slug} saved={saved} update={update} />}
       </QueryResult>
       <MemberFieldsPanel slug={slug} />
+      {settings.data && <PausePanel slug={slug} name={settings.data.name} />}
     </div>
   )
 }

@@ -50,7 +50,7 @@ public static class PlatformEndpoints
         platform.MapGet("/organisations", async (PlatformDbContext db) =>
             Results.Ok(await db.Tenants.AsNoTracking().OrderBy(t => t.Name).Select(t => new
             {
-                t.Id, t.Slug, t.Name, t.CreatedAt, t.SuspendedAt, t.SuspendedReason,
+                t.Id, t.Slug, t.Name, t.CreatedAt, t.SuspendedAt, t.SuspendedReason, t.PausedByOwner,
                 Owners = (from o in db.TenantOwners join a in db.Accounts on o.AccountId equals a.Id where o.TenantId == t.Id orderby a.Email select a.Email).ToList(),
             }).ToListAsync()));
 
@@ -63,6 +63,8 @@ public static class PlatformEndpoints
             if (tenant is null) return Http.Error(404, "Organisation not found.");
             tenant.SuspendedAt = clock.GetUtcNow().UtcDateTime;
             tenant.SuspendedReason = reason;
+            // The platform takes over a pause: from now on its admins can't lift it themselves.
+            tenant.PausedByOwner = false;
             await db.SaveChangesAsync();
             await cache.OrganisationChangedAsync(tenant.Slug);
             return Results.Ok();
@@ -74,6 +76,7 @@ public static class PlatformEndpoints
             if (tenant is null) return Http.Error(404, "Organisation not found.");
             tenant.SuspendedAt = null;
             tenant.SuspendedReason = null;
+            tenant.PausedByOwner = false;
             await db.SaveChangesAsync();
             await cache.OrganisationChangedAsync(tenant.Slug);
             return Results.Ok();

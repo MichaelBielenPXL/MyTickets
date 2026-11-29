@@ -26,6 +26,8 @@ export type PlatformOrganisation = {
   owners: string[]
   suspendedAt: string | null
   suspendedReason: string | null
+  /** Paused by its own admins rather than suspended by the platform. */
+  pausedByOwner: boolean
 }
 
 export type StaffMember = {

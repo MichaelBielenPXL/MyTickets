@@ -34,11 +34,14 @@ export function OrganisationsPanel() {
                     {t('Created on {date}', { date: dateOnly(organisation.createdAt) })}
                   </p>
                   <p className="muted">{organisation.owners.join(', ')}</p>
-                  {organisation.suspendedAt && (
-                    <p className="note error">
-                      {t('Suspended')}: {organisation.suspendedReason}
-                    </p>
-                  )}
+                  {organisation.suspendedAt &&
+                    (organisation.pausedByOwner ? (
+                      <p className="note">{t('Paused by its admins')}</p>
+                    ) : (
+                      <p className="note error">
+                        {t('Suspended')}: {organisation.suspendedReason}
+                      </p>
+                    ))}
                 </div>
                 {organisation.suspendedAt ? (
                   <button

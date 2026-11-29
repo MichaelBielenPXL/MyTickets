@@ -163,6 +163,24 @@ export function useSaveProduct(slug: string) {
  * Changes the organisation's name, description or logo. The page address follows the name, so a
  * rename answers with the new address (`slug`) and the caller moves there.
  */
+/** Closes the organisation to everyone but its admins; they confirm with its exact name. */
+export function usePauseOrganisation(slug: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (confirmName: string) => api.post(`${base(slug)}/organisation/pause`, { confirmName }),
+    // Everything about the organisation changes with it: its pages, the header, the list of organisations.
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
+export function useResumeOrganisation(slug: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.post(`${base(slug)}/organisation/resume`, {}),
+    onSuccess: () => queryClient.invalidateQueries(),
+  })
+}
+
 export function useUpdateOrganisation(slug: string) {
   const queryClient = useQueryClient()
   return useMutation({
