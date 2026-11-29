@@ -25,10 +25,10 @@ export function RequestRow({ request, busy, onApprove, onDeny }: RequestRowProps
         </div>
         {request.status === 'Pending' ? (
           <div className="row">
-            <button type="button" onClick={() => onDeny(request)} disabled={busy}>
+            <button type="button" className="btn danger" onClick={() => onDeny(request)} disabled={busy}>
               {t('Deny')}
             </button>
-            <button type="button" className="primary" onClick={() => onApprove(request)} disabled={busy}>
+            <button type="button" className="btn primary" onClick={() => onApprove(request)} disabled={busy}>
               {t('Approve')}
             </button>
           </div>
