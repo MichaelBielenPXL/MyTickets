@@ -3,7 +3,7 @@ using MyTickets.Api.Data;
 
 namespace MyTickets.Api.Services;
 
-public class MembershipService(AppDbContext db, WalletService wallets, IConfiguration config, TimeProvider clock)
+public class hMembershipService(AppDbContext db, WalletService wallets, IConfiguration config, TimeProvider clock)
 {
     /// <summary>The clock dates are read on: the end date "30 June" means midnight in Belgium, not in UTC.</summary>
     public static TimeZoneInfo LocalZone(IConfiguration config) =>
