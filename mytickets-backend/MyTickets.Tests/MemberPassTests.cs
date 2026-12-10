@@ -160,6 +160,7 @@ public class MemberPassTests : IClassFixture<TestApp>
         Assert.Equal("QR", sent.Body.Str("barcodeFormat"));
         Assert.Equal("Pass Tester", sent.Body["primaryFields"]![0]!.Str("value"));
         Assert.Null(sent.Body["color"]); // custom colours are a paid WalletWallet feature, off unless enabled
+        Assert.Equal("dark", sent.Body.Str("colorPreset")); // this organisation has no brand colour
     }
 
     [Fact]
@@ -224,6 +225,28 @@ public class MemberPassTests : IClassFixture<TestApp>
         s = s.Replace('-', '+').Replace('_', '/');
         return Convert.FromBase64String(s.PadRight(s.Length + (4 - s.Length % 4) % 4, '='));
     }
+}
+
+public class WalletWalletPresetTests
+{
+    [Theory]
+    [InlineData(null, "dark")]
+    [InlineData("#1c1c1e", "dark")]
+    [InlineData("#6b6b6b", "dark")]   // grey: no colour to match
+    [InlineData("#0a1a10", "dark")]   // almost black
+    [InlineData("#1e40af", "blue")]
+    [InlineData("#0ea5e9", "blue")]
+    [InlineData("#16a34a", "green")]
+    [InlineData("#0d9488", "green")]  // teal leans green
+    [InlineData("#dc2626", "red")]
+    [InlineData("#db2777", "red")]    // pink
+    [InlineData("#7c3aed", "purple")]
+    [InlineData("#c026d3", "purple")] // magenta
+    [InlineData("#ea580c", "orange")]
+    [InlineData("#eab308", "orange")] // yellow: no yellow preset
+    [InlineData("#8b4513", "orange")] // brown
+    public void The_brand_colour_becomes_the_nearest_WalletWallet_colour(string? brand, string preset) =>
+        Assert.Equal(preset, WalletWalletPasses.Preset(brand));
 }
 
 public class BrandColorTests
