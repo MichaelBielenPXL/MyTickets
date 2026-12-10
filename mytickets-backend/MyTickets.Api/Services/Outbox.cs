@@ -66,7 +66,9 @@ public class OutboxDispatcher(AppDbContext db, IServiceProvider services, TimePr
         {
             error = await HandleAsync(message) ? null : "Not done yet; will try again.";
         }
-        catch (Exception e) when (e is not OperationCanceledException)
+        // A timeout (an email server that doesn't answer) is a failure like any other and is tried again later.
+        // Only the caller giving up, such as the app shutting down, stops here.
+        catch (Exception e) when (!ct.IsCancellationRequested)
         {
             log.LogError(e, "Handling {Type} event {Id} failed", message.Type, message.Id);
             error = e.Message;
