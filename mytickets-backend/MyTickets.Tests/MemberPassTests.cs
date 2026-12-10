@@ -7,6 +7,9 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using MyTickets.Api.Services;
 
 namespace MyTickets.Tests;
 
@@ -127,6 +130,71 @@ public class MemberPassTests : IClassFixture<TestApp>
         var claims = JsonNode.Parse(FromBase64Url(parts[1]))!;
         Assert.Equal("savetowallet", claims.Str("typ"));
         Assert.Equal(code, claims["payload"]!["genericObjects"]![0]!["barcode"]!.Str("value"));
+    }
+
+    [Fact]
+    public async Task With_a_WalletWallet_key_both_wallet_buttons_go_through_WalletWallet()
+    {
+        var walletWallet = new FakeWalletWallet();
+        using var app = _app.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("WalletPasses:WalletWallet:ApiKey", "ww_live_test");
+            b.ConfigureTestServices(s => s.AddHttpClient<WalletWalletPasses>().ConfigurePrimaryHttpMessageHandler(() => walletWallet));
+        });
+        var (url, member) = await MemberOnAsync(app, new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var pass = await member.GetOkAsync($"{url}/me/pass");
+        Assert.True(pass["appleWallet"]!.GetValue<bool>());
+        Assert.True(pass["googleWallet"]!.GetValue<bool>());
+
+        var apple = await member.GetAsync($"{url}/me/pass/apple");
+        Assert.Equal("application/vnd.apple.pkpass", apple.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(FakeWalletWallet.PkPass, await apple.Content.ReadAsByteArrayAsync());
+
+        var google = await member.GetAsync($"{url}/me/pass/google");
+        Assert.Equal(HttpStatusCode.Redirect, google.StatusCode);
+        Assert.Equal(FakeWalletWallet.GoogleSaveUrl, google.Headers.Location!.ToString());
+
+        var sent = walletWallet.Requests[0];
+        Assert.Equal("Bearer ww_live_test", sent.Authorization);
+        Assert.Equal(pass.Str("code"), sent.Body.Str("barcodeValue"));
+        Assert.Equal("QR", sent.Body.Str("barcodeFormat"));
+        Assert.Equal("Pass Tester", sent.Body["primaryFields"]![0]!.Str("value"));
+        Assert.Null(sent.Body["color"]); // custom colours are a paid WalletWallet feature, off unless enabled
+    }
+
+    [Fact]
+    public async Task When_WalletWallet_refuses_the_member_gets_a_plain_error()
+    {
+        var walletWallet = new FakeWalletWallet { Status = HttpStatusCode.TooManyRequests };
+        using var app = _app.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("WalletPasses:WalletWallet:ApiKey", "ww_live_test");
+            b.ConfigureTestServices(s => s.AddHttpClient<WalletWalletPasses>().ConfigurePrimaryHttpMessageHandler(() => walletWallet));
+        });
+        var (url, member) = await MemberOnAsync(app);
+        var response = await member.GetAsync($"{url}/me/pass/apple");
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal("The wallet pass could not be made right now. Try again later.", (await response.Content.ReadFromJsonAsync<JsonNode>())!.Str("error"));
+    }
+
+    private sealed class FakeWalletWallet : HttpMessageHandler
+    {
+        public static readonly byte[] PkPass = [0x50, 0x4B, 0x03, 0x04, 1, 2, 3];
+        public const string GoogleSaveUrl = "https://pay.google.com/gp/v/save/fake-jwt";
+        public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+        public List<(string? Authorization, JsonNode Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.Equal("https://api.walletwallet.dev/api/passes", request.RequestUri!.ToString());
+            Requests.Add((request.Headers.Authorization?.ToString(), JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!));
+            if (Status != HttpStatusCode.OK)
+                return new HttpResponseMessage(Status) { Content = JsonContent.Create(new { error = "Rate limit exceeded" }) };
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { serialNumber = "abc", googleSaveUrl = GoogleSaveUrl, applePass = Convert.ToBase64String(PkPass), shareUrl = "https://pass.walletwallet.dev/p/abc" }),
+            };
+        }
     }
 
     private async Task<(string Url, HttpClient Member)> MemberOnAsync(WebApplicationFactory<Program> app, WebApplicationFactoryClientOptions? options = null)

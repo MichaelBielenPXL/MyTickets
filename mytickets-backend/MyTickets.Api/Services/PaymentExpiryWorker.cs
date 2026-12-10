@@ -10,9 +10,12 @@ public class PaymentExpiryWorker(IServiceScopeFactory scopes, TenantScopes tenan
     private static readonly TimeSpan PayoutCheckInterval = TimeSpan.FromMinutes(15);
     private DateTime _payoutsCheckedAt = DateTime.MinValue;
 
+    /// <summary>Time between two rounds.</summary>
+    public TimeSpan Interval { get; set; } = TimeSpan.FromMinutes(1);
+
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        using var timer = new PeriodicTimer(Interval);
         while (await timer.WaitForNextTickAsync(stop))
         {
             List<Organisation> organisations;

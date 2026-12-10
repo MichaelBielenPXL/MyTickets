@@ -922,6 +922,8 @@ export const nl: Record<string, string> = {
   'Invalid price.': 'Ongeldige prijs.',
   'Invalid quantity.': 'Ongeldig aantal.',
   'Join this organisation first.': 'Word eerst lid van deze organisatie.',
+  'The wallet pass could not be made right now. Try again later.':
+    'De walletpas kon nu niet gemaakt worden. Probeer het later opnieuw.',
   'Join this organisation to buy tickets.': 'Word lid van deze organisatie om tickets te kopen.',
   'Join this organisation to get a wallet.': 'Word lid van deze organisatie om een wallet te krijgen.',
   'Keep the description under 500 characters.': 'Hou de beschrijving onder 500 tekens.',
