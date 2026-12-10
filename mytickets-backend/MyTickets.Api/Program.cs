@@ -59,6 +59,7 @@ builder.Services.AddScoped<MyTickets.Api.Services.Tickets.TicketMailer>();
 builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddSingleton<AppleWalletPasses>();
 builder.Services.AddSingleton<GoogleWalletPasses>();
+builder.Services.AddHttpClient<WalletWalletPasses>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHostedService<PaymentExpiryWorker>();
 
 // Payments go through Stripe Connect with the platform's key (Stripe:SecretKey). Without it, buyers get the

@@ -60,8 +60,9 @@ in two volumes Coolify keeps: `api-data` (the databases and the sign-in keys) an
 | `PLATFORM_ADMIN_EMAIL`, `PLATFORM_NOTIFICATION_EMAIL` | `PLATFORM_ADMIN_EMAIL` (`Platform__DefaultAdministratorEmail`): the account with this email is always the platform administrator, and only it grants or revokes Administrator. The app makes the account at startup without a password; claim it with "Forgot your password?". `PLATFORM_NOTIFICATION_EMAIL` (`Platform__NotificationEmail`): receives new organisation requests and contact-form messages; if empty those emails are skipped (logged). |
 | `EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME` (MyTickets) | The SMTP account emails are sent from, such as password reset links. Any provider works (your mail host, Brevo, Postmark, Mailgun…). Port 465 uses TLS, others STARTTLS. Without `EMAIL_HOST` and `EMAIL_FROM` nothing is sent: the email is written to the API's log instead. |
 
-Wallet passes (Apple/Google) need their keys too, under `WalletPasses__Apple__…` and `WalletPasses__Google__…`; add
-them to the `api` service's environment when you have them.
+Wallet passes (Apple/Google): set `WALLETWALLET_API_KEY` (a `ww_live_…` key from walletwallet.dev) and both wallet
+buttons go through WalletWallet. `WALLETWALLET_CUSTOM_BRANDING=true` also puts the organisation's colour and logo on the
+pass, which needs a paid WalletWallet plan. Without a key the wallet buttons are hidden.
 
 ## Without Coolify
 

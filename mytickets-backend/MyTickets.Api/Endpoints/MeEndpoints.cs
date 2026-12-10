@@ -104,17 +104,24 @@ public static class MeEndpoints
         });
 
         // The member's QR code, and which wallet apps it can be saved to on this server.
-        group.MapGet("/pass", async (HttpContext http, AppDbContext db, AppleWalletPasses apple, GoogleWalletPasses google) =>
+        group.MapGet("/pass", async (HttpContext http, AppDbContext db, AppleWalletPasses apple, GoogleWalletPasses google, WalletWalletPasses walletWallet) =>
         {
             var userId = http.User.UserId();
             var membershipId = await db.Memberships.Where(m => m.UserId == userId).Select(m => (Guid?)m.Id).FirstOrDefaultAsync();
             if (membershipId is null) return Http.Error(404, "Join this organisation first.");
             var code = await MemberPasses.EnsureCodeAsync(db, membershipId.Value);
-            return Results.Ok(new { Code = code, Display = MemberPasses.Display(code), AppleWallet = apple.Enabled, GoogleWallet = google.Enabled });
+            return Results.Ok(new { Code = code, Display = MemberPasses.Display(code), AppleWallet = walletWallet.Enabled || apple.Enabled, GoogleWallet = walletWallet.Enabled || google.Enabled });
         });
 
-        group.MapGet("/pass/apple", async (HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock, AppleWalletPasses apple) =>
+        group.MapGet("/pass/apple", async (HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock, AppleWalletPasses apple,
+            WalletWalletPasses walletWallet, ILogger<WalletWalletPasses> log) =>
         {
+            if (walletWallet.Enabled)
+            {
+                var made = await MadeByWalletWalletAsync(http, db, images, clock, walletWallet, log);
+                if (made.Result is { } refused) return refused;
+                return Results.File(made.Pass!.ApplePass, "application/vnd.apple.pkpass", made.FileName);
+            }
             if (!apple.Enabled) return Http.Error(404, "Apple Wallet passes are not set up on this server.");
             var pass = await PassDataAsync(http, db, images, clock);
             if (pass is null) return Http.Error(404, "Join this organisation first.");
@@ -122,8 +129,15 @@ public static class MeEndpoints
             return Results.File(apple.Build(pass), "application/vnd.apple.pkpass", file);
         });
 
-        group.MapGet("/pass/google", async (HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock, GoogleWalletPasses google, IConfiguration config) =>
+        group.MapGet("/pass/google", async (HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock, GoogleWalletPasses google, IConfiguration config,
+            WalletWalletPasses walletWallet, ILogger<WalletWalletPasses> log) =>
         {
+            if (walletWallet.Enabled)
+            {
+                var made = await MadeByWalletWalletAsync(http, db, images, clock, walletWallet, log);
+                if (made.Result is { } refused) return refused;
+                return made.Pass!.GoogleSaveUrl is { } link ? Results.Redirect(link) : Http.Error(404, "Google Wallet passes are not set up on this server.");
+            }
             if (!google.Enabled) return Http.Error(404, "Google Wallet passes are not set up on this server.");
             var pass = await PassDataAsync(http, db, images, clock);
             if (pass is null) return Http.Error(404, "Join this organisation first.");
@@ -193,6 +207,24 @@ public static class MeEndpoints
         if (!await db.Payments.AnyAsync(p => p.Id == id && p.UserId == userId && p.Provider == TestCheckout.ProviderName))
             return Http.Error(404, "Payment not found.");
         return await finish() ? Results.NoContent() : Http.Error(409, "This payment was already finished or has expired.");
+    }
+
+    /// <summary>The member's pass from WalletWallet, or the error to answer with.</summary>
+    private static async Task<(WalletWalletPasses.Made? Pass, string FileName, IResult? Result)> MadeByWalletWalletAsync(
+        HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock, WalletWalletPasses walletWallet, ILogger log)
+    {
+        var pass = await PassDataAsync(http, db, images, clock);
+        if (pass is null) return (null, "", Http.Error(404, "Join this organisation first."));
+        try
+        {
+            var made = await walletWallet.CreateAsync(pass, http.RequestAborted);
+            return (made, $"{OrganisationSlug.FromName(pass.OrganisationName)}-membership.pkpass", null);
+        }
+        catch (WalletWalletPasses.Failed e)
+        {
+            log.LogWarning("Wallet pass not made: {Reason}", e.Message);
+            return (null, "", Http.Error(502, "The wallet pass could not be made right now. Try again later."));
+        }
     }
 
     private static async Task<MemberPassData?> PassDataAsync(HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock)
