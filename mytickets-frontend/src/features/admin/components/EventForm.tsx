@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 
-import { ErrorNote, Field } from '@/components'
+import { DateTimeInput, ErrorNote, Field } from '@/components'
 import { t } from '@/lib/i18n'
 import { fromLocalInput, toLocalInput } from '@/utils/format'
 
@@ -63,15 +63,10 @@ export function EventForm({ slug, event, onDone }: EventFormProps) {
       </Field>
       <div className="grid-2">
         <Field label={t('Starts')}>
-          <input
-            type="datetime-local"
-            value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
-            required
-          />
+          <DateTimeInput value={startsAt} onChange={setStartsAt} required />
         </Field>
         <Field label={t('Ends (optional)')}>
-          <input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
+          <DateTimeInput value={endsAt} onChange={setEndsAt} />
         </Field>
       </div>
       <label className="check">

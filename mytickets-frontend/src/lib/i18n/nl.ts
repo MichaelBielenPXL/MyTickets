@@ -1189,4 +1189,9 @@ export const nl: Record<string, string> = {
   'This organisation is currently unavailable': 'Deze organisatie is momenteel niet beschikbaar',
   'Requested on {date}': 'Aangevraagd op {date}',
   'Created on {date}': 'Aangemaakt op {date}',
+  'Enter a date like 30/06/2027.': 'Vul een datum in zoals 30/06/2027.',
+  'Enter a time like 22:00.': 'Vul een tijd in zoals 22:00.',
+  'dd/mm/yyyy': 'dd/mm/jjjj',
+  'hh:mm': 'uu:mm',
+  Time: 'Tijd',
 }

@@ -557,6 +557,18 @@ select {
 .field select {
   width: 100%;
 }
+/* A day and a time typed side by side: 30/06/2027 22:00. */
+.date-time {
+  display: flex;
+  gap: 8px;
+}
+.date-time input:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.date-time input:last-child {
+  flex: 0 0 5.5em;
+}
 .check {
   display: flex;
   gap: 10px;

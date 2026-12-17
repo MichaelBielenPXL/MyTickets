@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 
-import { ErrorNote, Field } from '@/components'
+import { DateTimeInput, ErrorNote, Field } from '@/components'
 import { t } from '@/lib/i18n'
 import { euroInput, fromLocalInput, requireEuro, requireWholeNumber, toLocalInput } from '@/utils/format'
 
@@ -78,14 +78,10 @@ export function TicketTypeForm({ slug, eventId, ticketType, tiers, onDone }: Tic
           <input inputMode="numeric" value={maxPerUser} onChange={(e) => setMaxPerUser(e.target.value)} />
         </Field>
         <Field label={t('Sales open (optional)')}>
-          <input
-            type="datetime-local"
-            value={salesStartAt}
-            onChange={(e) => setSalesStartAt(e.target.value)}
-          />
+          <DateTimeInput value={salesStartAt} onChange={setSalesStartAt} />
         </Field>
         <Field label={t('Sales close (optional)')}>
-          <input type="datetime-local" value={salesEndAt} onChange={(e) => setSalesEndAt(e.target.value)} />
+          <DateTimeInput value={salesEndAt} onChange={setSalesEndAt} />
         </Field>
       </div>
       {openTiers.length > 1 && (

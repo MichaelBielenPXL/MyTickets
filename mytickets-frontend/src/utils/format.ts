@@ -88,6 +88,28 @@ export const dateTime = (iso: string) => {
 /** A calendar day as chosen, without any time zone: "2027-06-30" -> "30/06/2027". */
 export const calendarDay = (isoDay: string) => isoDay.split('-').reverse().join('/')
 
+/** "30/06/2027", "30-6-2027" or "30.06.2027" -> "2027-06-30"; null when it is not a real day. */
+export function parseDay(text: string): string | null {
+  const match = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(text.trim())
+  if (!match) return null
+  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day)
+    return null
+  return `${year}-${pad2(month)}-${pad2(day)}`
+}
+
+/** "22:00", "9:30" or "22.00" -> "22:00"; null when it is not a time of day. */
+export function parseTime(text: string): string | null {
+  const match = /^(\d{1,2})[:.](\d{2})$/.exec(text.trim())
+  if (!match) return null
+  const [hours, minutes] = [Number(match[1]), Number(match[2])]
+  if (hours > 23 || minutes > 59) return null
+  return `${pad2(hours)}:${pad2(minutes)}`
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
 /**
  * The last day something is valid when it stops at the given moment. A membership that ends on 30/06
  * stops at midnight, which is already 01/07; people expect to read "until 30/06".
