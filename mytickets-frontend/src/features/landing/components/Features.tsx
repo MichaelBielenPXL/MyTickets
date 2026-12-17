@@ -43,7 +43,7 @@ export function Features() {
     },
     {
       title: t('Your own branded page'),
-      text: t('A page for your organisation on mytickets.be, with your logo and your colour.'),
+      text: t('A page for your organisation on MyTickets, with your logo and your colour.'),
       icon: <path d="M4 5h16v14H4zM4 9h16M7 7h.01M9.5 7h.01M8 13h5M8 16h8" />,
     },
   ]

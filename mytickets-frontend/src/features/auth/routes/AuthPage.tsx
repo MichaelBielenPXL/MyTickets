@@ -157,7 +157,7 @@ export function AuthPage({ mode }: AuthPageProps) {
                 {!isCurrentNameChecked || availability.isPending
                   ? t('Checking page address…')
                   : availableSlug
-                    ? t('Available: {address}', { address: `mytickets.be/${availableSlug}` })
+                    ? t('Available: {address}', { address: `${window.location.host}/${availableSlug}` })
                     : (availability.data?.reason ?? t('Could not check this page address.'))}
               </small>
             )}

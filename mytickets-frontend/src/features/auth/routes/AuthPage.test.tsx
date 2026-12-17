@@ -36,7 +36,7 @@ describe('AuthPage', () => {
     const { user } = renderApp(<AuthPage mode="register" />)
 
     await user.type(screen.getByLabelText(/Organisation name/), 'Moonlight Society')
-    expect(await screen.findByText('Available: mytickets.be/moonlight-society')).toBeInTheDocument()
+    expect(await screen.findByText(`Available: ${window.location.host}/moonlight-society`)).toBeInTheDocument()
     await user.type(screen.getByLabelText(/What kind of organisation/), 'Student club')
     await user.type(screen.getByLabelText(/Events per year/), '12')
     await user.type(screen.getByLabelText(/Anything else/), 'We run monthly parties.')
