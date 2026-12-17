@@ -825,8 +825,8 @@ export const nl: Record<string, string> = {
   'Guests get their ticket by email as soon as they buy it, and find it in their account too.':
     'Gasten krijgen hun ticket per e-mail zodra ze het kopen, en vinden het ook in hun account.',
   'Your own branded page': 'Je eigen pagina in je huisstijl',
-  'A page for your organisation on mytickets.be, with your logo and your colour.':
-    'Een pagina voor je organisatie op mytickets.be, met je logo en je kleur.',
+  'A page for your organisation on MyTickets, with your logo and your colour.':
+    'Een pagina voor je organisatie op MyTickets, met je logo en je kleur.',
   'How it works': 'Zo werkt het',
   'Send a request': 'Stuur een aanvraag',
   'Create your account and tell us about your organisation.':
