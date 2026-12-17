@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 
-import { ErrorNote, Field } from '@/components'
+import { DateInput, ErrorNote, Field } from '@/components'
 import { t } from '@/lib/i18n'
 import { euroInput, requireEuro, requireWholeNumber } from '@/utils/format'
 
@@ -73,7 +73,7 @@ export function TierForm({ slug, tier, onDone }: TierFormProps) {
           label={t('Ends on')}
           hint={t("The last day it's valid, for everyone on it. Leave empty for no end date.")}
         >
-          <input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} />
+          <DateInput value={endsOn} onChange={setEndsOn} />
         </Field>
         <Field label={t('Discount on tickets (%)')}>
           <input
