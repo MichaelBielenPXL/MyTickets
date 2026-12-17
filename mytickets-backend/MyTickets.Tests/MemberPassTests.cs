@@ -164,6 +164,25 @@ public class MemberPassTests : IClassFixture<TestApp>
     }
 
     [Fact]
+    public async Task On_a_live_site_wallet_passes_stay_off_even_with_a_WalletWallet_key()
+    {
+        var walletWallet = new FakeWalletWallet();
+        using var app = _app.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("WalletPasses:Enabled", "false");
+            b.UseSetting("WalletPasses:WalletWallet:ApiKey", "ww_live_test");
+            b.ConfigureTestServices(s => s.AddHttpClient<WalletWalletPasses>().ConfigurePrimaryHttpMessageHandler(() => walletWallet));
+        });
+        var (url, member) = await MemberOnAsync(app, new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var pass = await member.GetOkAsync($"{url}/me/pass");
+        Assert.False(pass["appleWallet"]!.GetValue<bool>());
+        Assert.False(pass["googleWallet"]!.GetValue<bool>());
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"{url}/me/pass/apple")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"{url}/me/pass/google")).StatusCode);
+        Assert.Empty(walletWallet.Requests);
+    }
+
+    [Fact]
     public async Task When_WalletWallet_refuses_the_member_gets_a_plain_error()
     {
         var walletWallet = new FakeWalletWallet { Status = HttpStatusCode.TooManyRequests };

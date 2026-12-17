@@ -52,6 +52,8 @@ services:
       Platform__DefaultAdministratorEmail: ${PLATFORM_ADMIN_EMAIL:-}
       Platform__NotificationEmail: ${PLATFORM_NOTIFICATION_EMAIL:-}
       # Apple and Google Wallet passes through WalletWallet (walletwallet.dev). Without a key the wallet buttons are hidden.
+      # Still a developer feature: off unless WALLET_PASSES_ENABLED=true (set it on the dev deployment only).
+      WalletPasses__Enabled: ${WALLET_PASSES_ENABLED:-false}
       # Custom branding (the organisation's colour and logo on the pass) needs a paid WalletWallet plan.
       WalletPasses__WalletWallet__ApiKey: ${WALLETWALLET_API_KEY:-}
       WalletPasses__WalletWallet__CustomBranding: ${WALLETWALLET_CUSTOM_BRANDING:-false}

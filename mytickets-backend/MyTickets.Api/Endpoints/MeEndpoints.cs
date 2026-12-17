@@ -104,18 +104,21 @@ public static class MeEndpoints
         });
 
         // The member's QR code, and which wallet apps it can be saved to on this server.
-        group.MapGet("/pass", async (HttpContext http, AppDbContext db, AppleWalletPasses apple, GoogleWalletPasses google, WalletWalletPasses walletWallet) =>
+        group.MapGet("/pass", async (HttpContext http, AppDbContext db, AppleWalletPasses apple, GoogleWalletPasses google, WalletWalletPasses walletWallet,
+            IConfiguration config, IHostEnvironment env) =>
         {
+            var wallets = WalletPassesOn(config, env);
             var userId = http.User.UserId();
             var membershipId = await db.Memberships.Where(m => m.UserId == userId).Select(m => (Guid?)m.Id).FirstOrDefaultAsync();
             if (membershipId is null) return Http.Error(404, "Join this organisation first.");
             var code = await MemberPasses.EnsureCodeAsync(db, membershipId.Value);
-            return Results.Ok(new { Code = code, Display = MemberPasses.Display(code), AppleWallet = walletWallet.Enabled || apple.Enabled, GoogleWallet = walletWallet.Enabled || google.Enabled });
+            return Results.Ok(new { Code = code, Display = MemberPasses.Display(code), AppleWallet = wallets && (walletWallet.Enabled || apple.Enabled), GoogleWallet = wallets && (walletWallet.Enabled || google.Enabled) });
         });
 
         group.MapGet("/pass/apple", async (HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock, AppleWalletPasses apple,
-            WalletWalletPasses walletWallet, ILogger<WalletWalletPasses> log) =>
+            WalletWalletPasses walletWallet, ILogger<WalletWalletPasses> log, IConfiguration config, IHostEnvironment env) =>
         {
+            if (!WalletPassesOn(config, env)) return Http.Error(404, "Apple Wallet passes are not set up on this server.");
             if (walletWallet.Enabled)
             {
                 var made = await MadeByWalletWalletAsync(http, db, images, clock, walletWallet, log);
@@ -130,8 +133,9 @@ public static class MeEndpoints
         });
 
         group.MapGet("/pass/google", async (HttpContext http, AppDbContext db, IImageStore images, TimeProvider clock, GoogleWalletPasses google, IConfiguration config,
-            WalletWalletPasses walletWallet, ILogger<WalletWalletPasses> log) =>
+            WalletWalletPasses walletWallet, ILogger<WalletWalletPasses> log, IHostEnvironment env) =>
         {
+            if (!WalletPassesOn(config, env)) return Http.Error(404, "Google Wallet passes are not set up on this server.");
             if (walletWallet.Enabled)
             {
                 var made = await MadeByWalletWalletAsync(http, db, images, clock, walletWallet, log);
@@ -208,6 +212,13 @@ public static class MeEndpoints
             return Http.Error(404, "Payment not found.");
         return await finish() ? Results.NoContent() : Http.Error(409, "This payment was already finished or has expired.");
     }
+
+    /// <summary>
+    /// Apple and Google Wallet passes are still a developer feature: on a developer's machine, or where
+    /// WalletPasses:Enabled is switched on. Off on a live site until they are finished.
+    /// </summary>
+    private static bool WalletPassesOn(IConfiguration config, IHostEnvironment env) =>
+        config.GetValue<bool?>("WalletPasses:Enabled") ?? env.IsDevelopment();
 
     /// <summary>The member's pass from WalletWallet, or the error to answer with.</summary>
     private static async Task<(WalletWalletPasses.Made? Pass, string FileName, IResult? Result)> MadeByWalletWalletAsync(

@@ -63,6 +63,8 @@ in two volumes Coolify keeps: `api-data` (the databases and the sign-in keys) an
 Wallet passes (Apple/Google): set `WALLETWALLET_API_KEY` (a `ww_live_…` key from walletwallet.dev) and both wallet
 buttons go through WalletWallet. `WALLETWALLET_CUSTOM_BRANDING=true` also puts the organisation's colour and logo on the
 pass, which needs a paid WalletWallet plan. Without a key the wallet buttons are hidden.
+Wallet passes are still a developer feature: they stay off on a deployment unless `WALLET_PASSES_ENABLED=true`
+(`WalletPasses__Enabled`). Set it on the dev deployment only, not on the live one.
 
 ## Without Coolify
 
