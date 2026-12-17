@@ -38,6 +38,9 @@ namespace MyTickets.Api.Data.PlatformMigrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("PlatformRole")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("TermsAcceptedAt")
                         .HasColumnType("TEXT");
 
@@ -88,6 +91,56 @@ namespace MyTickets.Api.Data.PlatformMigrations
                     b.ToTable("CardCodes");
                 });
 
+            modelBuilder.Entity("MyTickets.Api.Data.OrganisationRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("DecidedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("DecidedByAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DecisionReason")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("ExpectedEventsPerYear")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Kind")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Language")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Message")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OrganisationName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("TenantId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccountId", "Status");
+
+                    b.ToTable("OrganisationRequests");
+                });
+
             modelBuilder.Entity("MyTickets.Api.Data.Tenant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -108,8 +161,17 @@ namespace MyTickets.Api.Data.PlatformMigrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("PausedByOwner")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Slug")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("SuspendedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SuspendedReason")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");

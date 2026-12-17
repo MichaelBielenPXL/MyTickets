@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using MyTickets.Api.Services;
 using MyTickets.Api.Services.Email;
 
 namespace MyTickets.Tests;
@@ -29,8 +30,41 @@ public class TestApp : WebApplicationFactory<Program>
         builder.UseSetting("Storage:Folder", _dbPath + "-images");
         // Where issued cards' links point; writing cards is refused without it.
         builder.UseSetting("App:PublicUrl", PublicUrl);
+        builder.UseSetting("Platform:DefaultAdministratorEmail", RootEmail);
+        builder.UseSetting("Platform:NotificationEmail", "platform@tickets.test");
         // Emails are kept for the test to read instead of being sent.
         builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
+    }
+
+    /// <summary>The default platform administrator's address.</summary>
+    public const string RootEmail = "root@tickets.test";
+
+    private readonly SemaphoreSlim _rootLock = new(1, 1);
+    private bool _rootClaimed;
+
+    /// <summary>
+    /// A browser signed in as the default platform administrator. The app makes that account at startup without a
+    /// password; the first call gives it one, as "Forgot your password?" would.
+    /// </summary>
+    public async Task<HttpClient> PlatformAdminAsync()
+    {
+        await _rootLock.WaitAsync();
+        try
+        {
+            if (!_rootClaimed)
+            {
+                using var scope = Services.CreateScope();
+                var accounts = scope.ServiceProvider.GetRequiredService<AccountService>();
+                var root = await accounts.FindAsync(RootEmail) ?? throw new InvalidOperationException("The default administrator's account was not made at startup.");
+                await accounts.SetPasswordAsync(root.Id, "correct horse");
+                _rootClaimed = true;
+            }
+        }
+        finally { _rootLock.Release(); }
+        var client = CreateClient();
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = RootEmail, password = "correct horse" });
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return client;
     }
 
     /// <summary>Every email the app sent during this run.</summary>
@@ -74,19 +108,30 @@ public class TestApp : WebApplicationFactory<Program>
         return client;
     }
 
-    /// <summary>A browser with its own cookies, signed in as a brand-new organiser (who gets a first organisation of their own).</summary>
+    /// <summary>A browser with its own cookies, signed in as a brand-new organiser whose request for a first organisation has been approved.</summary>
     public async Task<HttpClient> NewUserAsync(string name)
     {
         var client = CreateClient();
-        var response = await client.PostAsJsonAsync("/api/auth/register",
+        var registered = await client.PostOkAsync("/api/auth/register",
             new
             {
                 email = $"{name.ToLowerInvariant()}-{Guid.NewGuid():N}@example.com", password = "correct horse", acceptTerms = true, displayName = name,
                 organisationName = $"Test {Guid.NewGuid():N}",
             });
-        response.EnsureSuccessStatusCode();
+        await ApproveAsync(registered["request"]!.Str("id"));
         return client;
     }
+
+    /// <summary>The signed-in owner asks for another organisation and platform staff approve it. Returns <c>{ slug }</c>.</summary>
+    public async Task<JsonNode> CreateOrganisationAsync(HttpClient owner, object body)
+    {
+        var asked = await owner.PostOkAsync("/api/orgs", body);
+        return await ApproveAsync(asked["request"]!.Str("id"));
+    }
+
+    /// <summary>Platform staff approve a request, which makes the organisation. Returns <c>{ slug }</c>.</summary>
+    public async Task<JsonNode> ApproveAsync(string requestId) =>
+        await (await PlatformAdminAsync()).PostOkAsync($"/api/platform/requests/{requestId}/approve", new { });
 }
 
 public static class HttpExtensions

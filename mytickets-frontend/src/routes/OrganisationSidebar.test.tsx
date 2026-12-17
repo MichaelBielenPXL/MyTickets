@@ -19,6 +19,16 @@ describe('OrganisationSidebar', () => {
     )
   })
 
+  it('lists no sections while the organisation is closed', () => {
+    renderApp(<OrganisationSidebar slug="night-owls" hasAccount role="Admin" closed />, {
+      at: '/night-owls/admin',
+      path: '/:slug/admin',
+    })
+
+    expect(screen.getByRole('link', { name: 'Manage' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Events' })).not.toBeInTheDocument()
+  })
+
   it('names the event work after the role, and shows no Manage to others', () => {
     renderApp(<OrganisationSidebar slug="night-owls" hasAccount role="Barman" />, {
       at: '/night-owls',

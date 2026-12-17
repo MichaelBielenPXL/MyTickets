@@ -11,6 +11,7 @@ public static class AdminOrganisationEndpoints
     public record TopUpDealRequest(int PriceCents, int TokensCents);
     public const int MaxTopUpDeals = 8;
     public record OrganisationRequest(string? Name, string? Description, string? LogoKey, string? BrandColor = null);
+    public record PauseRequest(string? ConfirmName);
 
     public static void MapAdminOrganisation(this RouteGroupBuilder admin)
     {
@@ -21,7 +22,40 @@ public static class AdminOrganisationEndpoints
             var id = http.Org().Org.Id;
             // Read from the database, not the cache: this is what the edit form starts from.
             var o = await db.Organisations.AsNoTracking().FirstAsync(x => x.Id == id);
-            return Results.Ok(new { o.Slug, o.Name, o.Description, o.LogoKey, LogoUrl = Images.Url(o.LogoKey), o.BrandColor });
+            // Only the organisation's own pause shows here: a platform suspension keeps Manage closed altogether.
+            var current = http.Org().Org;
+            return Results.Ok(new
+            {
+                o.Slug, o.Name, o.Description, o.LogoKey, LogoUrl = Images.Url(o.LogoKey), o.BrandColor,
+                current.PausedByOwner,
+            });
+        });
+
+        // Pausing closes the organisation to everyone but its admins, who confirm by typing its name, as on GitHub.
+        admin.MapPost("/organisation/pause", async (PauseRequest req, HttpContext http, PlatformDbContext platform, AppCache cache, TimeProvider clock) =>
+        {
+            var current = http.Org().Org;
+            var tenant = await platform.Tenants.FirstAsync(t => t.Id == current.Id);
+            if (tenant.SuspendedAt is not null) return Http.Error(409, "This organisation is already paused.");
+            if (req.ConfirmName?.Trim() != tenant.Name) return Http.Error(400, "Type the organisation's name exactly to pause it.");
+            tenant.SuspendedAt = clock.GetUtcNow().UtcDateTime;
+            tenant.PausedByOwner = true;
+            await platform.SaveChangesAsync();
+            await cache.OrganisationChangedAsync(tenant.Slug);
+            return Results.Ok();
+        });
+
+        admin.MapPost("/organisation/resume", async (HttpContext http, PlatformDbContext platform, AppCache cache) =>
+        {
+            var current = http.Org().Org;
+            var tenant = await platform.Tenants.FirstAsync(t => t.Id == current.Id);
+            // A platform suspension never gets this far (Manage is closed then); this is "not paused".
+            if (!tenant.PausedByOwner) return Http.Error(409, "This organisation isn't paused.");
+            tenant.SuspendedAt = null;
+            tenant.PausedByOwner = false;
+            await platform.SaveChangesAsync();
+            await cache.OrganisationChangedAsync(tenant.Slug);
+            return Results.Ok();
         });
 
         admin.MapPut("/organisation", async (OrganisationRequest req, HttpContext http, AppDbContext db, PlatformDbContext platform, AppCache cache) =>

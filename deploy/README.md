@@ -57,10 +57,14 @@ in two volumes Coolify keeps: `api-data` (the databases and the sign-in keys) an
 | `STORAGE_SECRET_KEY` | The password of the picture storage. Keep it the same once pictures are uploaded. |
 | `USE_TEST_CHECKOUT` | `true`: a test checkout where no money moves. Live: `false`, with the Stripe keys. |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe, for real (or Stripe test) payments. The webhook is `https://<site>/api/payments/stripe-webhook`. |
+| `PLATFORM_ADMIN_EMAIL`, `PLATFORM_NOTIFICATION_EMAIL` | `PLATFORM_ADMIN_EMAIL` (`Platform__DefaultAdministratorEmail`): the account with this email is always the platform administrator, and only it grants or revokes Administrator. The app makes the account at startup without a password; claim it with "Forgot your password?". `PLATFORM_NOTIFICATION_EMAIL` (`Platform__NotificationEmail`): receives new organisation requests and contact-form messages; if empty those emails are skipped (logged). |
 | `EMAIL_HOST`, `EMAIL_PORT` (587), `EMAIL_USER`, `EMAIL_PASSWORD`, `EMAIL_FROM`, `EMAIL_FROM_NAME` (MyTickets) | The SMTP account emails are sent from, such as password reset links. Any provider works (your mail host, Brevo, Postmark, Mailgun…). Port 465 uses TLS, others STARTTLS. Without `EMAIL_HOST` and `EMAIL_FROM` nothing is sent: the email is written to the API's log instead. |
 
-Wallet passes (Apple/Google) need their keys too, under `WalletPasses__Apple__…` and `WalletPasses__Google__…`; add
-them to the `api` service's environment when you have them.
+Wallet passes (Apple/Google): set `WALLETWALLET_API_KEY` (a `ww_live_…` key from walletwallet.dev) and both wallet
+buttons go through WalletWallet. `WALLETWALLET_CUSTOM_BRANDING=true` also puts the organisation's colour and logo on the
+pass, which needs a paid WalletWallet plan. Without a key the wallet buttons are hidden.
+Wallet passes are still a developer feature: they stay off on a deployment unless `WALLET_PASSES_ENABLED=true`
+(`WalletPasses__Enabled`). Set it on the dev deployment only, not on the live one.
 
 ## Without Coolify
 

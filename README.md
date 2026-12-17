@@ -11,7 +11,12 @@ You need the .NET 10 SDK, Node, and Docker (for Redis and RustFS).
     dotnet run            # or run the AppHost from Rider
 
 Then open http://localhost:5173. The Aspire host starts Redis, RustFS (picture storage), the API and the frontend together.
-The first account you create can start an organisation and becomes its admin.
+To run the platform yourself, make your own email the platform administrator, in `mytickets-backend/mytickets-backend`:
+`dotnet user-secrets set Platform:DefaultAdministratorEmail you@example.com`, then start the app: it makes an account
+for that address without a password (so nobody else can sign up with it). On the sign-in page use "Forgot your
+password?" with that address and set your password from the email. Then request an organisation from the homepage and
+approve your own request at `/platform`; you become the organisation's owner. Without mail settings the emails are only
+written to the log, reset link included.
 
 ## What is where
 
@@ -63,8 +68,14 @@ The first account you create can start an organisation and becomes its admin.
   checkout (no money moves) and a live site refuses online payments.
 - **Cards**: tapping works in Chrome on Android (Web NFC). Everywhere else staff type the card number.
   Phones only allow NFC and the camera on an `https://` address, so the real deployment needs HTTPS.
-- **Who may become an organiser**: everyone, unless `Organisations:CreatorEmails` in the API settings
-  lists the allowed email addresses.
+- **Creating an organisation**: anyone can request one from the homepage; platform staff approve it in the
+  platform area at `/platform` (tabs Requests, Organisations, Staff). Staff are invited by email to set a
+  password. Set `Platform:DefaultAdministratorEmail` (env `Platform__DefaultAdministratorEmail`): the account
+  with that email is always the platform administrator and the only one who grants or revokes Administrator. The app
+  makes that account at startup without a password, so signing up with the address is refused; its owner sets the
+  password with "Forgot your password?".
+  `Platform:NotificationEmail` (env `Platform__NotificationEmail`) receives new organisation requests and
+  contact-form messages; if empty those emails are skipped (logged).
 - **Roles**: an admin sets members to Staff (door and bar) or Admin under Manage › Members.
 - Redis only caches rarely-changing lists (organisations, bar menu). Balances and ticket counts always
   come straight from the database.

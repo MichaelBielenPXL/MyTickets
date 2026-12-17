@@ -10,13 +10,6 @@ public class SlugTakenException() : Exception("This organisation page address is
 public class OrganisationProvisioner(PlatformDbContext platform, TenantDatabases databases, TenantScopes scopes,
     AppCache cache, TimeProvider clock, ILogger<OrganisationProvisioner> log)
 {
-    /// <summary>Anyone may create an organisation unless Organisations:CreatorEmails lists who may.</summary>
-    public static bool MayCreate(IConfiguration config, string email)
-    {
-        var allowed = config.GetSection("Organisations:CreatorEmails").Get<string[]>() ?? [];
-        return allowed.Length == 0 || allowed.Contains(email, StringComparer.OrdinalIgnoreCase);
-    }
-
     /// <summary>
     /// The owner's MyTickets account is saved together with the organisation when it is new (signing up as an
     /// organiser), so a refused organisation name never leaves an account behind. Throws
@@ -72,7 +65,12 @@ public class OrganisationProvisioner(PlatformDbContext platform, TenantDatabases
             throw;
         }
 
-        await cache.OrganisationChangedAsync(slug);
+        // The organisation exists now; a cache that can't be told only means the list catches up when its entries expire.
+        try { await cache.OrganisationChangedAsync(slug); }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogError(e, "Telling the cache about organisation {Slug} failed", slug);
+        }
         return (organisation, adminUserId);
     }
 }

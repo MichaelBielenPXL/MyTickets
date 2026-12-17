@@ -1,13 +1,16 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 
+import { ErrorNote, Loading } from '@/components'
 import { t } from '@/lib/i18n'
 
+import { useOrganisationSettings } from '../api/admin'
 import { CardsTab } from '../components/CardsTab'
 import { EventsTab } from '../components/EventsTab'
 import { ManageMenu } from '../components/ManageMenu'
 import { MembersTab } from '../components/MembersTab'
 import { MembershipsTab } from '../components/MembershipsTab'
 import { OverviewTab } from '../components/OverviewTab'
+import { PausedScreen } from '../components/PausedScreen'
 import { PayoutsTab } from '../components/PayoutsTab'
 import { ProductsTab } from '../components/ProductsTab'
 import { SettingsTab } from '../components/SettingsTab'
@@ -32,6 +35,15 @@ const TAB_NOTES: Record<Tab, string> = {
 /** Where an organisation's admins set everything up. */
 export function AdminPage() {
   const { slug = '' } = useParams()
+  const settings = useOrganisationSettings(slug)
+
+  if (!settings.data) {
+    return <main>{settings.error ? <ErrorNote error={settings.error} /> : <Loading />}</main>
+  }
+  return settings.data.pausedByOwner ? <PausedScreen slug={slug} /> : <Manage slug={slug} />
+}
+
+function Manage({ slug }: { slug: string }) {
   // The section lives in the address (?tab=), so the sidebar, the back button and Stripe's return
   // to ?tab=payouts all land in the right place.
   const [params, setParams] = useSearchParams()

@@ -1,41 +1,41 @@
 import { type FormEvent, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 
 import { ErrorNote, Field } from '@/components'
 import { t } from '@/lib/i18n'
 
-import { useCreateOrganisation } from '../api/organisations'
+import { useRequestOrganisation } from '../api/requests'
+import { type RequestFieldValues, emptyRequestFields, requestDetails } from '../utils/request-fields'
+import { OrganisationRequestFields } from './OrganisationRequestFields'
 
 type CreateOrganisationFormProps = {
-  onCancel: () => void
+  /** Closes the form, whether it was sent or given up on. */
+  onClose: () => void
 }
 
-export function CreateOrganisationForm({ onCancel }: CreateOrganisationFormProps) {
+/** Asks MyTickets to start an organisation. Staff approve it; until then there is only the request. */
+export function CreateOrganisationForm({ onClose }: CreateOrganisationFormProps) {
   const [name, setName] = useState('')
-  const [description, setDescription] = useState('')
-  const navigate = useNavigate()
-  const create = useCreateOrganisation()
+  const [fields, setFields] = useState<RequestFieldValues>(emptyRequestFields)
+  const request = useRequestOrganisation()
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    create.mutate({ name, description }, { onSuccess: ({ slug }) => navigate(`/${slug}/admin`) })
+    request.mutate({ name, ...requestDetails(fields) }, { onSuccess: onClose })
   }
 
   return (
     <form onSubmit={submit} className="stack panel">
-      <h2>{t('New organisation')}</h2>
+      <h2>{t('Request an organisation')}</h2>
       <Field label={t('Name')}>
-        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
+        <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={80} />
       </Field>
-      <Field label={t('Description')}>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
-      </Field>
-      <ErrorNote error={create.error} />
+      <OrganisationRequestFields values={fields} onChange={setFields} />
+      <ErrorNote error={request.error} />
       <div className="row">
-        <button className="btn primary" disabled={create.isPending}>
-          {t('Create')}
+        <button className="btn primary" disabled={request.isPending}>
+          {t('Send request')}
         </button>
-        <button type="button" className="btn" onClick={onCancel}>
+        <button type="button" className="btn" onClick={onClose}>
           {t('Cancel')}
         </button>
       </div>

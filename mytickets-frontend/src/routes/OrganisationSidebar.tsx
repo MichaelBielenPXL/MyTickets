@@ -12,6 +12,8 @@ type OrganisationSidebarProps = {
   slug: string
   hasAccount: boolean
   role: Role | null
+  /** Suspended or paused: Manage has no sections to open. */
+  closed?: boolean
 }
 
 /**
@@ -19,7 +21,7 @@ type OrganisationSidebarProps = {
  * the header to the logo, the organisation and the account. Manage folds out into its sections here
  * too, so there is never a second sidebar beside this one. Phones keep the tabs under the header.
  */
-export function OrganisationSidebar({ slug, hasAccount, role }: OrganisationSidebarProps) {
+export function OrganisationSidebar({ slug, hasAccount, role, closed = false }: OrganisationSidebarProps) {
   const { pathname } = useLocation()
   const [params] = useSearchParams()
   const inManage = pathname === `/${slug}/admin`
@@ -51,7 +53,7 @@ export function OrganisationSidebar({ slug, hasAccount, role }: OrganisationSide
             <SidebarLink to={`/${slug}/admin`} icon={<GearIcon />}>
               {t('Manage')}
             </SidebarLink>
-            {inManage && (
+            {inManage && !closed && (
               <div className="org-sidebar-sub">
                 {(Object.keys(ADMIN_SECTIONS) as AdminSection[]).map((key) => (
                   <Link

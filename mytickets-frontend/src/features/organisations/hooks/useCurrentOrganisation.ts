@@ -13,7 +13,9 @@ const SITE_PAGES = new Set([
   'terms',
   'privacy',
   'discover',
+  'c',
   'platform',
+  'request-received',
   'o',
 ])
 const STORAGE_KEY = 'mytickets:last-organisation'
@@ -45,8 +47,10 @@ export function useCurrentOrganisation(): CurrentOrganisation {
 
   if (slugInAddress) return { slug: slugInAddress, slugInAddress, membership: visitedMembership ?? null }
 
+  // A suspended organisation can't be used, so the app never opens in one by itself.
+  const usable = memberships?.filter((m) => !m.suspended)
   const lastUsed = recall()
-  const fallback = memberships?.find((m) => m.slug === lastUsed) ?? memberships?.[0] ?? null
+  const fallback = usable?.find((m) => m.slug === lastUsed) ?? usable?.[0] ?? null
   return { slug: fallback?.slug ?? null, slugInAddress: null, membership: fallback }
 }
 

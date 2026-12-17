@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using MyTickets.Api.Data;
 using MyTickets.Api.Services;
@@ -12,16 +11,20 @@ namespace MyTickets.Api.Endpoints;
 /// </summary>
 public static class AuthEndpoints
 {
-    public record RegisterRequest(string? Email, string? Password, string? DisplayName, string? OrganisationName, string? JoinOrganisationSlug, bool? AcceptTerms);
+    public record RegisterRequest(string? Email, string? Password, string? DisplayName, string? OrganisationName, string? JoinOrganisationSlug, bool? AcceptTerms,
+        string? Kind = null, int? ExpectedEventsPerYear = null, string? Message = null, string? Language = null);
     public record LoginRequest(string? Email, string? Password, string? OrganisationSlug);
     public record LogoutRequest(string? OrganisationSlug);
     /// <summary>The organisation is where the link brings them back to sign in. Language "nl" for a Dutch email.</summary>
     public record ForgotPasswordRequest(string? Email, string? OrganisationSlug, string? Language);
     public record ResetPasswordRequest(string? Token, string? Password);
 
-    /// <summary>An organisation the account has a record at: their role and membership there, and the record itself.</summary>
+    /// <summary>
+    /// An organisation the account has a record at: their role and membership there, and the record itself. Suspended
+    /// ones are still listed (marked) so their owners see them, but the app doesn't open them.
+    /// </summary>
     public record OrganisationRecord(string Slug, string Name, string? LogoUrl, OrgRole? Role, string? Tier, DateTime? ExpiresAt,
-        Guid UserId, string Email, string DisplayName);
+        Guid UserId, string Email, string DisplayName, bool Suspended);
 
     private const string WrongLogin = "Wrong email address or password.";
 
@@ -31,12 +34,12 @@ public static class AuthEndpoints
 
         // From an organisation's page: just the account; their record there is made when they join.
         // From the front page: the account and the organisation they start, together or not at all.
-        group.MapPost("/register", async (RegisterRequest req, HttpContext http, PlatformDbContext platform, AppCache cache,
-            AccountService accounts, OrganisationProvisioner provisioner, IConfiguration config) =>
+        group.MapPost("/register", async (RegisterRequest req, HttpContext http, AppCache cache,
+            AccountService accounts, OrganisationRequests requests) =>
         {
             var email = AccountService.Normalise(req.Email);
             var name = req.DisplayName?.Trim() ?? "";
-            if (email.Length is < 5 or > 200 || !email.Contains('@')) return Http.Error(400, "Enter a valid email address.");
+            if (!AccountService.IsPlausibleEmail(email)) return Http.Error(400, "Enter a valid email address.");
             // A name is only asked of organisers here; members give theirs with their other details when they join.
             var organiserSignUp = string.IsNullOrWhiteSpace(req.JoinOrganisationSlug);
             if (organiserSignUp && name.Length is < 2 or > 80) return Http.Error(400, "Enter your name.");
@@ -54,27 +57,19 @@ public static class AuthEndpoints
                 return Results.Ok(new { member.Id, member.Email, member.DisplayName, OrganisationSlug = organisation.Slug });
             }
 
-            if (!OrganisationProvisioner.MayCreate(config, email)) return Http.Error(403, "You are not allowed to create organisations.");
+            // Checked before the account is made, so a refused name never leaves an account behind.
             var orgName = req.OrganisationName?.Trim() ?? "";
-            if (orgName.Length is < 2 or > 80) return Http.Error(400, "Give the organisation a name of 2 to 80 characters.");
-            var slug = OrganisationSlug.FromName(orgName);
-            if (slug.Length == 0) return Http.Error(400, "This name cannot be used for an organisation page.");
-            if (OrganisationSlug.IsReserved(slug)) return Http.Error(400, "This organisation page address is reserved.");
-            if (await platform.Tenants.AnyAsync(t => t.Slug == slug)) return Http.Error(409, "This organisation page address is already taken.");
-            if (await accounts.FindAsync(email) is not null) return AccountExists("Sign in to start another organisation.");
-
+            OrganisationRequests.Validate(orgName, req.Kind, req.ExpectedEventsPerYear, req.Message);
             var owner = accounts.New(email, name, req.Password!);
-            try
+            await accounts.CreateAsync(owner);
+            // Not an organisation yet: platform staff decide on the request first.
+            var request = await requests.SubmitAsync(owner, orgName, req.Kind, req.ExpectedEventsPerYear, req.Message, req.Language);
+            await Sessions.SignInAsync(http, owner.Id);
+            return Results.Ok(new
             {
-                var (created, _) = await provisioner.CreateAsync(owner, ownerIsNew: true, orgName, slug, description: "");
-                await Sessions.SignInAsync(http, owner.Id);
-                return Results.Ok(new { owner.Id, owner.Email, owner.DisplayName, OrganisationSlug = created.Slug });
-            }
-            catch (SlugTakenException e) { return Http.Error(409, e.Message); }
-            catch (DbUpdateException e) when (e.InnerException is SqliteException { SqliteErrorCode: 19 })
-            {
-                return AccountExists("Sign in to start another organisation.");
-            }
+                owner.Id, owner.Email, owner.DisplayName, OrganisationSlug = (string?)null,
+                Request = new { request.Id, request.OrganisationName, request.Status },
+            });
         }).RequireRateLimiting("auth");
 
         // The same account everywhere. Signing in at an organisation's page brings them back there; on the front page,
@@ -116,7 +111,7 @@ public static class AuthEndpoints
         });
 
         // Who is signed in, and their record at each organisation they joined or run.
-        group.MapGet("/me", async (HttpContext http, PlatformDbContext platform, AccountService accounts, TenantScopes scopes, IConfiguration config) =>
+        group.MapGet("/me", async (HttpContext http, PlatformDbContext platform, AccountService accounts, TenantScopes scopes, PlatformRoles platformRoles, OrganisationRequests requests) =>
         {
             var account = Sessions.AccountId(http) is { } accountId ? await accounts.FindAsync(accountId) : null;
             if (account is null)
@@ -137,18 +132,18 @@ public static class AuthEndpoints
                 var membership = await db.Memberships.AsNoTracking().Where(m => m.UserId == userId)
                     .Select(m => new { m.Role, Tier = m.Tier.Name, m.ExpiresAt }).FirstOrDefaultAsync();
                 records.Add(new OrganisationRecord(tenant.Slug, tenant.Name, Images.Url(tenant.LogoKey),
-                    membership?.Role, membership?.Tier, membership?.ExpiresAt, user.Id, user.Email, user.DisplayName));
+                    membership?.Role, membership?.Tier, membership?.ExpiresAt, user.Id, user.Email, user.DisplayName, tenant.SuspendedAt is not null));
             }
+            var request = await requests.LatestAsync(account.Id);
             return Results.Ok(new
             {
                 account.Id, account.Email, account.DisplayName,
                 IsOwner = await platform.TenantOwners.AnyAsync(o => o.AccountId == account.Id),
                 Memberships = records.OrderBy(m => m.Name),
-                CanCreateOrganisations = OrganisationProvisioner.MayCreate(config, account.Email),
+                CanCreateOrganisations = request?.Status != OrganisationRequestStatus.Pending,
+                OrganisationRequest = request,
+                PlatformRole = platformRoles.Effective(account),
             });
         });
     }
-
-    private static IResult AccountExists(string then) =>
-        Results.Json(new { error = $"There is already a MyTickets account with this email address. {then}", code = "account-exists" }, statusCode: 409);
 }

@@ -101,7 +101,12 @@ export function AppHeader() {
           Wide screens get the sidebar, phones the tab bar along the bottom. */}
       {me && slug && (
         <>
-          <OrganisationSidebar slug={slug} hasAccount={Boolean(account)} role={account?.role ?? null} />
+          <OrganisationSidebar
+            slug={slug}
+            hasAccount={Boolean(account)}
+            role={account?.role ?? null}
+            closed={account?.suspended}
+          />
           <OrganisationTabs slug={slug} hasAccount={Boolean(account)} role={account?.role ?? null} />
         </>
       )}

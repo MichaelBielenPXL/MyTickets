@@ -8,6 +8,7 @@ import { t } from '@/lib/i18n'
 import { useOrganisations } from '../api/organisations'
 import { CreateOrganisationForm } from '../components/CreateOrganisationForm'
 import { OrganisationList } from '../components/OrganisationList'
+import { OrganisationRequestStatus } from '../components/OrganisationRequestStatus'
 
 export function HomePage() {
   const [params] = useSearchParams()
@@ -29,6 +30,13 @@ export function HomePage() {
           </button>
         )}
       </header>
+
+      {me?.organisationRequest && (
+        <OrganisationRequestStatus
+          request={me.organisationRequest}
+          onRequestAgain={() => setCreating(true)}
+        />
+      )}
 
       <QueryResult query={organisations}>
         {(all) => {
@@ -63,7 +71,7 @@ export function HomePage() {
 
       {creating && (
         <section className="create-organisation-section">
-          <CreateOrganisationForm onCancel={() => setCreating(false)} />
+          <CreateOrganisationForm onClose={() => setCreating(false)} />
         </section>
       )}
     </main>

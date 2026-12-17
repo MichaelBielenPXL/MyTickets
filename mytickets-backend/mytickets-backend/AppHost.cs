@@ -30,11 +30,15 @@ var api = builder.AddProject<Projects.MyTickets_Api>("api")
 //   dotnet user-secrets set Stripe:SecretKey sk_test_...
 //   dotnet user-secrets set Stripe:WebhookSecret whsec_...   (from "stripe listen" or the Stripe dashboard)
 //   dotnet user-secrets set Email:Password ...               (the SMTP account; Email:Host, :User, :From likewise)
+//   dotnet user-secrets set Platform:DefaultAdministratorEmail you@example.com   (always the platform administrator)
+//   dotnet user-secrets set WalletPasses:WalletWallet:ApiKey ww_live_...      (Apple and Google Wallet passes through WalletWallet)
 // Without Stripe the API uses the test checkout, where no money moves; without email, emails go to the API's log.
 string[] forwarded =
 [
     "Stripe:SecretKey", "Stripe:WebhookSecret", "Stripe:PlatformFeePercent", "Stripe:PlatformFeeMaxCentsPerItem", "Stripe:MinimumMarginCents",
     "Email:Host", "Email:Port", "Email:User", "Email:Password", "Email:From", "Email:FromName",
+    "Platform:DefaultAdministratorEmail", "Platform:NotificationEmail",
+    "WalletPasses:WalletWallet:ApiKey", "WalletPasses:WalletWallet:CustomBranding",
 ];
 foreach (var setting in forwarded)
     if (builder.Configuration[setting] is { Length: > 0 } value)

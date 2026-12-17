@@ -18,14 +18,17 @@ describe('AuthPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email address or password.')
   })
 
-  it('creates an account with the name staff will see', async () => {
+  it('files an organisation request when an organiser creates an account', async () => {
     let sent: unknown
     server.use(
       http.post(apiUrl('/auth/register'), async ({ request }) => {
         sent = await request.json()
-        return HttpResponse.json({ id: 'u1', organisationSlug: 'moonlight-society' })
+        return HttpResponse.json({
+          id: 'u1',
+          organisationSlug: null,
+          request: { id: 'r1', organisationName: 'Moonlight Society', status: 'Pending' },
+        })
       }),
-      http.get(apiUrl('/auth/me'), () => HttpResponse.json({ id: 'u1', displayName: 'Gijs Guest' })),
       http.get(apiUrl('/public/orgs/slug-availability'), () =>
         HttpResponse.json({ available: true, slug: 'moonlight-society', reason: null }),
       ),
@@ -33,12 +36,15 @@ describe('AuthPage', () => {
     const { user } = renderApp(<AuthPage mode="register" />)
 
     await user.type(screen.getByLabelText(/Organisation name/), 'Moonlight Society')
-    expect(await screen.findByText('Available: mytickets.be/moonlight-society')).toBeInTheDocument()
+    expect(await screen.findByText(`Available: ${window.location.host}/moonlight-society`)).toBeInTheDocument()
+    await user.type(screen.getByLabelText(/What kind of organisation/), 'Student club')
+    await user.type(screen.getByLabelText(/Events per year/), '12')
+    await user.type(screen.getByLabelText(/Anything else/), 'We run monthly parties.')
     await user.type(screen.getByLabelText(/Your name/), 'Gijs Guest')
     await user.type(screen.getByLabelText('Email'), 'gijs@example.com')
     await user.type(screen.getByLabelText(/Password/), 'correct horse')
     await user.click(screen.getByRole('checkbox', { name: /I agree to the terms of service/ }))
-    await user.click(screen.getByRole('button', { name: 'Create account' }))
+    await user.click(screen.getByRole('button', { name: 'Send request' }))
 
     await vi.waitFor(() =>
       expect(sent).toEqual({
@@ -47,12 +53,16 @@ describe('AuthPage', () => {
         acceptTerms: true,
         displayName: 'Gijs Guest',
         organisationName: 'Moonlight Society',
+        kind: 'Student club',
+        expectedEventsPerYear: 12,
+        message: 'We run monthly parties.',
+        language: 'en',
       }),
     )
-    expect(await screen.findByText('Now at /moonlight-society')).toBeInTheDocument()
+    expect(await screen.findByText('Now at /request-received')).toBeInTheDocument()
   })
 
-  it('keeps organiser signup disabled when the requested organisation address is taken', async () => {
+  it('does not block an organiser when the organisation address is taken', async () => {
     server.use(
       http.get(apiUrl('/public/orgs/slug-availability'), () =>
         HttpResponse.json({ available: false, slug: 'moonlight-society', reason: 'That page is taken.' }),
@@ -62,8 +72,8 @@ describe('AuthPage', () => {
 
     await user.type(screen.getByLabelText(/Organisation name/), 'Moonlight Society')
 
-    expect(await screen.findByText('That page is taken.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Create account' })).toBeDisabled()
+    expect(await screen.findByText(/That page is taken\./)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send request' })).toBeEnabled()
   })
 
   it('signs a member up with only a password, then sends them to choose a membership', async () => {

@@ -13,8 +13,8 @@ type Side = 'front' | 'back'
 
 const MAX_TAGLINE = 40
 const HEX = /^#[0-9a-f]{6}$/i
-/** What the preview's QR holds: the shape of a real card link. */
-const SAMPLE_URL = 'https://mytickets.be/c/ABCDEFGHJK'
+/** What the preview's QR holds: the shape of a real card link on this site. */
+const SAMPLE_URL = `${window.location.origin}/c/ABCDEFGHJK`
 
 const SIDES: { value: Side; label: string }[] = [
   { value: 'front', label: 'Front' },

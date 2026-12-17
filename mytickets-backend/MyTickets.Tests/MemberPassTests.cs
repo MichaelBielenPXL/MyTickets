@@ -7,6 +7,9 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using MyTickets.Api.Services;
 
 namespace MyTickets.Tests;
 
@@ -19,7 +22,7 @@ public class MemberPassTests : IClassFixture<TestApp>
     private async Task<(HttpClient Admin, string Url, HttpClient Member)> OrgWithMemberAsync(TestApp app)
     {
         var admin = await app.NewUserAsync("Admin");
-        var slug = (await admin.PostOkAsync("/api/orgs", new { name = $"Club {Guid.NewGuid():N}"[..20], description = "" })).Str("slug");
+        var slug = (await app.CreateOrganisationAsync(admin, new { name = $"Club {Guid.NewGuid():N}"[..20] })).Str("slug");
         var url = $"/api/orgs/{slug}";
         var tierId = (await admin.GetOkAsync(url))["tiers"]![0]!.Str("id");
         var member = await app.NewGuestAsync(slug, "Pass");
@@ -129,13 +132,99 @@ public class MemberPassTests : IClassFixture<TestApp>
         Assert.Equal(code, claims["payload"]!["genericObjects"]![0]!["barcode"]!.Str("value"));
     }
 
+    [Fact]
+    public async Task With_a_WalletWallet_key_both_wallet_buttons_go_through_WalletWallet()
+    {
+        var walletWallet = new FakeWalletWallet();
+        using var app = _app.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("WalletPasses:WalletWallet:ApiKey", "ww_live_test");
+            b.ConfigureTestServices(s => s.AddHttpClient<WalletWalletPasses>().ConfigurePrimaryHttpMessageHandler(() => walletWallet));
+        });
+        var (url, member) = await MemberOnAsync(app, new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var pass = await member.GetOkAsync($"{url}/me/pass");
+        Assert.True(pass["appleWallet"]!.GetValue<bool>());
+        Assert.True(pass["googleWallet"]!.GetValue<bool>());
+
+        var apple = await member.GetAsync($"{url}/me/pass/apple");
+        Assert.Equal("application/vnd.apple.pkpass", apple.Content.Headers.ContentType?.MediaType);
+        Assert.Equal(FakeWalletWallet.PkPass, await apple.Content.ReadAsByteArrayAsync());
+
+        var google = await member.GetAsync($"{url}/me/pass/google");
+        Assert.Equal(HttpStatusCode.Redirect, google.StatusCode);
+        Assert.Equal(FakeWalletWallet.GoogleSaveUrl, google.Headers.Location!.ToString());
+
+        var sent = walletWallet.Requests[0];
+        Assert.Equal("Bearer ww_live_test", sent.Authorization);
+        Assert.Equal(pass.Str("code"), sent.Body.Str("barcodeValue"));
+        Assert.Equal("QR", sent.Body.Str("barcodeFormat"));
+        Assert.Equal("Pass Tester", sent.Body["primaryFields"]![0]!.Str("value"));
+        Assert.Null(sent.Body["color"]); // custom colours are a paid WalletWallet feature, off unless enabled
+        Assert.Equal("dark", sent.Body.Str("colorPreset")); // this organisation has no brand colour
+    }
+
+    [Fact]
+    public async Task On_a_live_site_wallet_passes_stay_off_even_with_a_WalletWallet_key()
+    {
+        var walletWallet = new FakeWalletWallet();
+        using var app = _app.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("WalletPasses:Enabled", "false");
+            b.UseSetting("WalletPasses:WalletWallet:ApiKey", "ww_live_test");
+            b.ConfigureTestServices(s => s.AddHttpClient<WalletWalletPasses>().ConfigurePrimaryHttpMessageHandler(() => walletWallet));
+        });
+        var (url, member) = await MemberOnAsync(app, new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var pass = await member.GetOkAsync($"{url}/me/pass");
+        Assert.False(pass["appleWallet"]!.GetValue<bool>());
+        Assert.False(pass["googleWallet"]!.GetValue<bool>());
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"{url}/me/pass/apple")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await member.GetAsync($"{url}/me/pass/google")).StatusCode);
+        Assert.Empty(walletWallet.Requests);
+    }
+
+    [Fact]
+    public async Task When_WalletWallet_refuses_the_member_gets_a_plain_error()
+    {
+        var walletWallet = new FakeWalletWallet { Status = HttpStatusCode.TooManyRequests };
+        using var app = _app.WithWebHostBuilder(b =>
+        {
+            b.UseSetting("WalletPasses:WalletWallet:ApiKey", "ww_live_test");
+            b.ConfigureTestServices(s => s.AddHttpClient<WalletWalletPasses>().ConfigurePrimaryHttpMessageHandler(() => walletWallet));
+        });
+        var (url, member) = await MemberOnAsync(app);
+        var response = await member.GetAsync($"{url}/me/pass/apple");
+        Assert.Equal(HttpStatusCode.BadGateway, response.StatusCode);
+        Assert.Equal("The wallet pass could not be made right now. Try again later.", (await response.Content.ReadFromJsonAsync<JsonNode>())!.Str("error"));
+    }
+
+    private sealed class FakeWalletWallet : HttpMessageHandler
+    {
+        public static readonly byte[] PkPass = [0x50, 0x4B, 0x03, 0x04, 1, 2, 3];
+        public const string GoogleSaveUrl = "https://pay.google.com/gp/v/save/fake-jwt";
+        public HttpStatusCode Status { get; init; } = HttpStatusCode.OK;
+        public List<(string? Authorization, JsonNode Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.Equal("https://api.walletwallet.dev/api/passes", request.RequestUri!.ToString());
+            Requests.Add((request.Headers.Authorization?.ToString(), JsonNode.Parse(await request.Content!.ReadAsStringAsync(cancellationToken))!));
+            if (Status != HttpStatusCode.OK)
+                return new HttpResponseMessage(Status) { Content = JsonContent.Create(new { error = "Rate limit exceeded" }) };
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { serialNumber = "abc", googleSaveUrl = GoogleSaveUrl, applePass = Convert.ToBase64String(PkPass), shareUrl = "https://pass.walletwallet.dev/p/abc" }),
+            };
+        }
+    }
+
     private async Task<(string Url, HttpClient Member)> MemberOnAsync(WebApplicationFactory<Program> app, WebApplicationFactoryClientOptions? options = null)
     {
         var admin = app.CreateClient();
-        (await admin.PostAsJsonAsync("/api/auth/register", new
+        var registered = await admin.PostOkAsync("/api/auth/register", new
         {
             email = $"admin-{Guid.NewGuid():N}@example.com", password = "correct horse", acceptTerms = true, displayName = "Admin", organisationName = $"Wallet {Guid.NewGuid():N}"[..20],
-        })).EnsureSuccessStatusCode();
+        });
+        await _app.ApproveAsync(registered["request"]!.Str("id"));
         var slug = (await admin.GetOkAsync("/api/orgs"))!.AsArray().First(o => o!["joined"]!.GetValue<bool>())!.Str("slug");
         var url = $"/api/orgs/{slug}";
         var tierId = (await admin.GetOkAsync(url))["tiers"]![0]!.Str("id");
@@ -155,6 +244,28 @@ public class MemberPassTests : IClassFixture<TestApp>
         s = s.Replace('-', '+').Replace('_', '/');
         return Convert.FromBase64String(s.PadRight(s.Length + (4 - s.Length % 4) % 4, '='));
     }
+}
+
+public class WalletWalletPresetTests
+{
+    [Theory]
+    [InlineData(null, "dark")]
+    [InlineData("#1c1c1e", "dark")]
+    [InlineData("#6b6b6b", "dark")]   // grey: no colour to match
+    [InlineData("#0a1a10", "dark")]   // almost black
+    [InlineData("#1e40af", "blue")]
+    [InlineData("#0ea5e9", "blue")]
+    [InlineData("#16a34a", "green")]
+    [InlineData("#0d9488", "green")]  // teal leans green
+    [InlineData("#dc2626", "red")]
+    [InlineData("#db2777", "red")]    // pink
+    [InlineData("#7c3aed", "purple")]
+    [InlineData("#c026d3", "purple")] // magenta
+    [InlineData("#ea580c", "orange")]
+    [InlineData("#eab308", "orange")] // yellow: no yellow preset
+    [InlineData("#8b4513", "orange")] // brown
+    public void The_brand_colour_becomes_the_nearest_WalletWallet_colour(string? brand, string preset) =>
+        Assert.Equal(preset, WalletWalletPasses.Preset(brand));
 }
 
 public class BrandColorTests

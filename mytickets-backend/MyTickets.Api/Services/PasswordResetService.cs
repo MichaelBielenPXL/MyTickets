@@ -16,6 +16,8 @@ public class PasswordResetService(PlatformDbContext platform, AccountService acc
     IEmailSender mailer, TimeProvider clock, ILogger<PasswordResetService> log)
 {
     public static readonly TimeSpan LinkLifetime = TimeSpan.FromHours(1);
+    /// <summary>A new staff member may read their invitation days later.</summary>
+    public static readonly TimeSpan InviteLifetime = TimeSpan.FromDays(7);
 
     private ITimeLimitedDataProtector Protector => protection.CreateProtector("password-reset").ToTimeLimitedDataProtector();
 
@@ -34,7 +36,7 @@ public class PasswordResetService(PlatformDbContext platform, AccountService acc
         var tenant = string.IsNullOrWhiteSpace(organisationSlug)
             ? null
             : await platform.Tenants.AsNoTracking().FirstOrDefaultAsync(t => t.Slug == organisationSlug.Trim());
-        var token = TokenFor(new Target(account.Id, tenant?.Slug, StampOf(account.PasswordHash)));
+        var token = TokenFor(new Target(account.Id, tenant?.Slug, StampOf(account.PasswordHash)), LinkLifetime);
         var link = $"{site}{(tenant is null ? "" : $"/{tenant.Slug}")}/reset-password?token={Uri.EscapeDataString(token)}";
 
         try
@@ -45,6 +47,24 @@ public class PasswordResetService(PlatformDbContext platform, AccountService acc
         {
             // The person is told the same either way; the failure is ours to look into.
             log.LogError(e, "Sending a password reset email failed");
+        }
+    }
+
+    /// <summary>
+    /// Emails a new platform staff member a link to choose their first password: the same link as a reset, valid for a week.
+    /// A failed email is logged, not thrown: the account stays and the person can still use "Forgot your password?".
+    /// </summary>
+    public async Task InviteAsync(Account account, string site, string? language)
+    {
+        var token = TokenFor(new Target(account.Id, null, StampOf(account.PasswordHash)), InviteLifetime);
+        var link = $"{site}/reset-password?token={Uri.EscapeDataString(token)}";
+        try
+        {
+            await mailer.SendAsync(PlatformEmails.StaffInvite(account.Email, link, language == "nl"));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            log.LogError(e, "Sending a staff invitation failed");
         }
     }
 
@@ -59,8 +79,8 @@ public class PasswordResetService(PlatformDbContext platform, AccountService acc
         return target.Slug;
     }
 
-    private string TokenFor(Target target) =>
-        Protector.Protect($"{target.AccountId}|{target.Slug}|{target.Stamp}", clock.GetUtcNow() + LinkLifetime);
+    private string TokenFor(Target target, TimeSpan lifetime) =>
+        Protector.Protect($"{target.AccountId}|{target.Slug}|{target.Stamp}", clock.GetUtcNow() + lifetime);
 
     /// <summary>The link's account, or null when it isn't one of ours, was changed, or has run out.</summary>
     private Target? Read(string? token)

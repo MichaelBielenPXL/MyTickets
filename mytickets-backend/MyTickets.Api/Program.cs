@@ -50,12 +50,16 @@ builder.Services.AddScoped<TillService>();
 builder.Services.AddScoped<DoorService>();
 builder.Services.AddScoped<ProfileCopyService>();
 builder.Services.AddScoped<AccountService>();
+builder.Services.AddSingleton<PlatformRoles>();
 builder.Services.AddScoped<PasswordResetService>();
+builder.Services.AddScoped<OrganisationRequests>();
+builder.Services.AddScoped<PlatformStaff>();
 builder.Services.AddScoped<MyTickets.Api.Services.Tickets.TicketDocuments>();
 builder.Services.AddScoped<MyTickets.Api.Services.Tickets.TicketMailer>();
 builder.Services.AddEmail(builder.Configuration);
 builder.Services.AddSingleton<AppleWalletPasses>();
 builder.Services.AddSingleton<GoogleWalletPasses>();
+builder.Services.AddHttpClient<WalletWalletPasses>(client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddHostedService<PaymentExpiryWorker>();
 
 // Payments go through Stripe Connect with the platform's key (Stripe:SecretKey). Without it, buyers get the
@@ -134,6 +138,8 @@ using (var scope = app.Services.CreateScope())
     var platform = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
     await platform.Database.MigrateAsync();
     await platform.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
+    // The configured platform administrator's account exists from the start, so nobody else can sign up with it.
+    await scope.ServiceProvider.GetRequiredService<PlatformStaff>().EnsureDefaultAdministratorAsync();
 }
 // Records made before MyTickets accounts existed are linked to accounts, once (see AccountMerge).
 await AccountMerge.RunAsync(app.Services, app.Logger);
@@ -178,6 +184,12 @@ app.Use(async (http, next) =>
             await Http.Error(404, "Organisation not found.").ExecuteAsync(http);
             return;
         }
+        var stillManageable = organisation.PausedByOwner && PausedAccess.Allows(http.Request, slug);
+        if (organisation.SuspendedAt is not null && !stillManageable)
+        {
+            await Http.Unavailable(organisation.PausedByOwner).ExecuteAsync(http);
+            return;
+        }
         await http.RequestServices.GetRequiredService<TenantDatabases>().EnsureReadyAsync(organisation.Id);
         http.RequestServices.GetRequiredService<TenantContext>().Set(organisation);
         await Sessions.NarrowToAsync(http, organisation.Id);
@@ -189,10 +201,12 @@ app.UseAuthorization();
 
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapAuth();
+app.MapContact();
 app.MapPublicOrgs();
 app.MapMe();
 app.MapOrgs();
 app.MapAdmin();
+app.MapPlatform();
 app.MapStaff();
 app.MapCards();
 app.MapImages();

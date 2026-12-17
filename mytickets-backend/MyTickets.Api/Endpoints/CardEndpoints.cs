@@ -26,12 +26,13 @@ public static class CardEndpoints
         app.MapGet("/api/c/{code}", async (string code, PlatformDbContext platform) =>
         {
             var normal = CardCodes.Normalise(code);
-            var slug = normal is null ? null : await (
+            var tenant = normal is null ? null : await (
                 from c in platform.CardCodes.AsNoTracking()
                 join t in platform.Tenants.AsNoTracking() on c.TenantId equals t.Id
                 where c.Code == normal
-                select t.Slug).FirstOrDefaultAsync();
-            return slug is null ? Http.Error(404, "This card is not known.") : Results.Ok(new { Slug = slug });
+                select new { t.Slug, t.SuspendedAt, t.PausedByOwner }).FirstOrDefaultAsync();
+            if (tenant is null) return Http.Error(404, "This card is not known.");
+            return tenant.SuspendedAt is null ? Results.Ok(new { tenant.Slug }) : Http.Unavailable(tenant.PausedByOwner);
         });
 
         // A member's phone after tapping a card: whose card is this, and claim it.

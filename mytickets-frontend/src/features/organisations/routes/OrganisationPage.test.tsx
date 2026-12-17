@@ -147,4 +147,34 @@ describe('OrganisationPage', () => {
       expect(pass.queryByRole('link', { name: 'Add to Apple Wallet' })).not.toBeInTheDocument()
     })
   })
+
+  describe('a suspended organisation', () => {
+    const suspended = () =>
+      HttpResponse.json(
+        { error: 'This organisation is suspended.', code: 'organisation-suspended' },
+        { status: 423 },
+      )
+
+    it('shows only that it is unavailable to someone signed in', async () => {
+      server.use(http.get(apiUrl('/orgs/night-owls'), suspended))
+      renderApp(<OrganisationPage />, page)
+
+      expect(
+        await screen.findByRole('heading', { name: 'This organisation is currently unavailable' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('This organisation is suspended.')).not.toBeInTheDocument()
+    })
+
+    it('shows only that it is unavailable to a visitor', async () => {
+      server.use(
+        http.get(apiUrl('/auth/me'), () => HttpResponse.json({}, { status: 401 })),
+        http.get(apiUrl('/public/orgs/night-owls'), suspended),
+      )
+      renderApp(<OrganisationPage />, page)
+
+      expect(
+        await screen.findByRole('heading', { name: 'This organisation is currently unavailable' }),
+      ).toBeInTheDocument()
+    })
+  })
 })

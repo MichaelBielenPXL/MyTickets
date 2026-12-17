@@ -13,6 +13,7 @@ public class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : Db
     public DbSet<AccountLink> AccountLinks => Set<AccountLink>();
     public DbSet<TenantOwner> TenantOwners => Set<TenantOwner>();
     public DbSet<CardCode> CardCodes => Set<CardCode>();
+    public DbSet<OrganisationRequest> OrganisationRequests => Set<OrganisationRequest>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder b)
     {
@@ -29,5 +30,6 @@ public class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : Db
         b.Entity<TenantOwner>().HasIndex(x => x.AccountId);
         b.Entity<CardCode>().HasKey(x => x.Code);
         b.Entity<CardCode>().HasIndex(x => x.TenantId);
+        b.Entity<OrganisationRequest>().HasIndex(x => new { x.AccountId, x.Status });
     }
 }

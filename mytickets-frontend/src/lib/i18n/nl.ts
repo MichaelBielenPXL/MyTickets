@@ -233,6 +233,24 @@ export const nl: Record<string, string> = {
   Continue: 'Doorgaan',
   'Create your account': 'Maak je account',
   'Start your organisation': 'Start je organisatie',
+  'What kind of organisation is it?': 'Wat voor soort organisatie is het?',
+  'A student club, a venue, a festival…': 'Een studentenclub, een zaal, een festival…',
+  'Events per year': 'Evenementen per jaar',
+  'Roughly how many events you expect.': 'Ongeveer hoeveel evenementen je verwacht.',
+  'Anything else we should know?': 'Nog iets wat we moeten weten?',
+  'Your organisation is ready': 'Je organisatie is klaar',
+  '{name} has been approved. You can set it up now.': '{name} is goedgekeurd. Je kunt ze nu instellen.',
+  'Open {name}': '{name} openen',
+  'Your request was not approved': 'Je aanvraag is niet goedgekeurd',
+  'MyTickets could not approve {name}.': 'MyTickets kon {name} niet goedkeuren.',
+  'Send a new request': 'Stuur een nieuwe aanvraag',
+  'Request received': 'Aanvraag ontvangen',
+  'We are looking at {name}. You will get an email as soon as we have decided.':
+    'We bekijken {name}. Je krijgt een e-mail zodra we beslist hebben.',
+  'Request an organisation': 'Een organisatie aanvragen',
+  'Send request': 'Aanvraag versturen',
+  'Your account is ready. MyTickets will look at your organisation next.':
+    'Je account is klaar. MyTickets bekijkt nu je organisatie.',
   'Log in': 'Inloggen',
   'Welcome back': 'Welkom terug',
   'There is no account with this email address yet. Choose a password to create one.':
@@ -328,7 +346,6 @@ export const nl: Record<string, string> = {
   or: 'of',
   'log in': 'log in',
   'to join and buy tickets.': 'om lid te worden en tickets te kopen.',
-  'New organisation': 'Nieuwe organisatie',
   Create: 'Aanmaken',
   'Join to buy tickets': 'Word lid om tickets te kopen',
   'Change membership': 'Lidmaatschap wijzigen',
@@ -409,7 +426,6 @@ export const nl: Record<string, string> = {
   '‹ Other memberships': '‹ Andere lidmaatschappen',
   'Step 2 of 2': 'Stap 2 van 2',
   'Your details': 'Je gegevens',
-  'Send request': 'Aanvraag versturen',
   'Request sent': 'Aanvraag verstuurd',
   'Go to {org}': 'Naar {org}',
   "{org} will look at your request for {tier}. You'll see the answer on their page; if it's a paid membership, you pay once it's approved.":
@@ -783,6 +799,87 @@ export const nl: Record<string, string> = {
   'The camera could not start. Allow camera access for this site, or hold the card to your phone.':
     'De camera kon niet starten. Sta cameratoegang toe voor deze site, of houd de kaart tegen je telefoon.',
   'Scan the QR code on the card': 'De QR-code op de kaart scannen',
+  // ---- The front page for visitors ----
+  'Tickets, memberships and NFC credit for your organisation':
+    'Tickets, lidmaatschappen en NFC-krediet voor je organisatie',
+  'For youth movements, student clubs and party organisers. Sell tickets online, run your memberships, and let guests pay at the door and the bar with credit on an NFC card.':
+    'Voor jeugdbewegingen, studentenclubs en fuiforganisatoren. Verkoop tickets online, beheer je lidmaatschappen en laat gasten aan de deur en de bar betalen met krediet op een NFC-kaart.',
+  'Everything for your events, in one place': 'Alles voor je evenementen, op één plek',
+  'From the first ticket to the last drink at the bar, guests use one account with your organisation.':
+    'Van het eerste ticket tot het laatste drankje aan de bar: gasten gebruiken één account bij je organisatie.',
+  'Online ticket sales': 'Online ticketverkoop',
+  'Put an event online with a fixed number of tickets and sell them from your own page.':
+    'Zet een evenement online met een vast aantal tickets en verkoop ze vanaf je eigen pagina.',
+  'Offer one or more membership types, open to all or by approval, with member prices.':
+    'Bied een of meer soorten lidmaatschap aan, voor iedereen of na goedkeuring, met ledenprijzen.',
+  'Credit wallet and top-ups': 'Kredietportefeuille en opwaarderen',
+  'Guests keep credit with your organisation and top it up online, ready to spend at your events.':
+    'Gasten hebben krediet bij je organisatie en waarderen het online op, klaar om uit te geven op je evenementen.',
+  'NFC cards at the door and bar': 'NFC-kaarten aan de deur en de bar',
+  "Link a card to a guest's account, then tap it to let them in or to pay for drinks.":
+    'Koppel een kaart aan het account van een gast en scan ze om binnen te laten of om drankjes te betalen.',
+  'Bar till (POS)': 'Kassa aan de bar',
+  'A till on any phone or tablet: tap the drinks, tap the card, and the credit is paid.':
+    'Een kassa op elke telefoon of tablet: tik de drankjes aan, scan de kaart en het krediet is betaald.',
+  'Tickets by email': 'Tickets per e-mail',
+  'Guests get their ticket by email as soon as they buy it, and find it in their account too.':
+    'Gasten krijgen hun ticket per e-mail zodra ze het kopen, en vinden het ook in hun account.',
+  'Your own branded page': 'Je eigen pagina in je huisstijl',
+  'A page for your organisation on MyTickets, with your logo and your colour.':
+    'Een pagina voor je organisatie op MyTickets, met je logo en je kleur.',
+  'How it works': 'Zo werkt het',
+  'Send a request': 'Stuur een aanvraag',
+  'Create your account and tell us about your organisation.':
+    'Maak je account aan en vertel ons over je organisatie.',
+  'We review it': 'Wij bekijken ze',
+  'We look at every new organisation and email you once it is approved.':
+    'We bekijken elke nieuwe organisatie en mailen je zodra ze goedgekeurd is.',
+  'Set up your page': 'Richt je pagina in',
+  'Add your logo, colour, memberships and your first event.':
+    'Voeg je logo, kleur, lidmaatschappen en je eerste evenement toe.',
+  'Start selling': 'Begin te verkopen',
+  'Share your page. Guests sign up, buy tickets and top up credit.':
+    'Deel je pagina. Gasten maken een account, kopen tickets en waarderen krediet op.',
+  'Simple pricing': 'Eenvoudige prijzen',
+  'No subscription. You pay a small fee per ticket sold.':
+    'Geen abonnement. Je betaalt een kleine vergoeding per verkocht ticket.',
+  Questions: 'Vragen',
+  'Who pays the fee?': 'Wie betaalt de vergoeding?',
+  'Your organisation does: the small fee is taken from each ticket sold. You decide whether to include it in your ticket price.':
+    'Je organisatie: de kleine vergoeding gaat af van elk verkocht ticket. Jij beslist of je ze in je ticketprijs verrekent.',
+  'How do payouts work?': 'Hoe word ik uitbetaald?',
+  'Payments run through Stripe, which pays the money out to your organisation’s bank account.':
+    'Betalingen lopen via Stripe, dat het geld uitbetaalt op de bankrekening van je organisatie.',
+  'Do guests need an app?': 'Hebben gasten een app nodig?',
+  'No. MyTickets works in the browser on any phone or computer, for guests and for your team.':
+    'Nee. MyTickets werkt in de browser op elke telefoon of computer, voor gasten en voor je team.',
+  'Can I run several organisations?': 'Kan ik meerdere organisaties beheren?',
+  'Yes. One MyTickets account can run several organisations, and you switch between them at the top.':
+    'Ja. Met één MyTickets-account beheer je meerdere organisaties, en je wisselt bovenaan tussen hen.',
+  'Contact us': 'Neem contact op',
+  'Questions before you start, or about your organisation? Send us a message and we’ll reply by email.':
+    'Vragen voor je begint, of over je organisatie? Stuur ons een bericht en we antwoorden per e-mail.',
+  Message: 'Bericht',
+  'Send message': 'Bericht versturen',
+  "Thanks — we'll get back to you soon.": 'Bedankt, we nemen snel contact met je op.',
+  Footer: 'Voettekst',
+  Contact: 'Contact',
+
+  // ---- Pausing an organisation ----
+  'Resume organisation': 'Organisatie hervatten',
+  'Pause organisation': 'Organisatie pauzeren',
+  'Closes the organisation to guests, members and staff until you resume it. Nothing is deleted; only admins can resume it.':
+    'Sluit de organisatie voor gasten, leden en medewerkers tot je ze hervat. Er wordt niets verwijderd; alleen beheerders kunnen ze hervatten.',
+  'Pause organisation…': 'Organisatie pauzeren…',
+  'Pause {name}?': '{name} pauzeren?',
+  'Nobody can use the organisation until an admin resumes it.':
+    'Niemand kan de organisatie gebruiken tot een beheerder ze hervat.',
+  'Type {name} to confirm': 'Typ {name} om te bevestigen',
+  'This organisation is paused. Resume it under Manage.':
+    'Deze organisatie is gepauzeerd. Hervat ze in Beheer.',
+  'Go to Manage': 'Naar Beheer',
+  'Paused by its admins': 'Gepauzeerd door de beheerders',
+
   // ---- Messages from the server ----
   'A discount is between 0 and 100 percent.': 'Een korting ligt tussen 0 en 100 procent.',
   'An invite code is 4 to 40 characters.': 'Een uitnodigingscode heeft 4 tot 40 tekens.',
@@ -825,6 +922,8 @@ export const nl: Record<string, string> = {
   'Invalid price.': 'Ongeldige prijs.',
   'Invalid quantity.': 'Ongeldig aantal.',
   'Join this organisation first.': 'Word eerst lid van deze organisatie.',
+  'The wallet pass could not be made right now. Try again later.':
+    'De walletpas kon nu niet gemaakt worden. Probeer het later opnieuw.',
   'Join this organisation to buy tickets.': 'Word lid van deze organisatie om tickets te kopen.',
   'Join this organisation to get a wallet.': 'Word lid van deze organisatie om een wallet te krijgen.',
   'Keep the description under 500 characters.': 'Hou de beschrijving onder 500 tekens.',
@@ -896,6 +995,43 @@ export const nl: Record<string, string> = {
   'Your membership has expired. Renew it to buy tickets.':
     'Je lidmaatschap is verlopen. Vernieuw het om tickets te kopen.',
   'Your name is too long.': 'Je naam is te lang.',
+  // The platform area, organisation requests, suspension and the contact form.
+  'Account not found.': 'Account niet gevonden.',
+  'Choose a role: None, Staff or Administrator.': 'Kies een rol: Geen, Medewerker of Beheerder.',
+  'Could not find a free page address for this name.': 'Geen vrij paginaadres gevonden voor deze naam.',
+  'Dates look like 2026-11-22.': 'Datums zien eruit als 2026-11-22.',
+  'Enter a name of up to 100 characters.': 'Vul een naam in van hoogstens 100 tekens.',
+  'Enter a sensible number of events per year.': 'Vul een redelijk aantal evenementen per jaar in.',
+  'Give a reason for denying the request.': 'Geef een reden om de aanvraag te weigeren.',
+  'Only the default administrator can grant or remove the Administrator role.':
+    'Alleen de standaardbeheerder kan de rol Beheerder geven of afnemen.',
+  'Platform staff only.': 'Alleen voor medewerkers van het platform.',
+  'Request not found.': 'Aanvraag niet gevonden.',
+  'Say why the organisation is suspended.': 'Zeg waarom de organisatie opgeschort wordt.',
+  'Sign in to start an organisation.': 'Meld je aan om een organisatie te starten.',
+  "The default administrator can't be changed.": 'De standaardbeheerder kan niet gewijzigd worden.',
+  'The end date comes before the start date.': 'De einddatum valt voor de begindatum.',
+  'The kind of organisation is too long.': 'De soort organisatie is te lang.',
+  'The message is too long.': 'Het bericht is te lang.',
+  'The organisation name is too long.': 'De naam van de organisatie is te lang.',
+  'The reason is too long.': 'De reden is te lang.',
+  'There are no details to bring over from there.': 'Daar zijn geen gegevens om over te nemen.',
+  'There is already a MyTickets account with this email address.':
+    'Er is al een MyTickets-account met dit e-mailadres.',
+  'There is already a MyTickets account with this email address. Sign in instead.':
+    'Er is al een MyTickets-account met dit e-mailadres. Meld je in de plaats daarvan aan.',
+  'This name can no longer be used for an organisation page.':
+    'Deze naam kan niet meer gebruikt worden voor een organisatiepagina.',
+  'This organisation is suspended.': 'Deze organisatie is opgeschort.',
+  'This organisation is paused.': 'Deze organisatie is gepauzeerd.',
+  'This organisation is already paused.': 'Deze organisatie is al gepauzeerd.',
+  "Type the organisation's name exactly to pause it.":
+    'Typ de naam van de organisatie precies over om ze te pauzeren.',
+  "This organisation isn't paused.": 'Deze organisatie is niet gepauzeerd.',
+  'This request was already decided.': 'Over deze aanvraag is al beslist.',
+  'Write a message of 10 to 2000 characters.': 'Schrijf een bericht van 10 tot 2000 tekens.',
+  'You already have a request waiting for a decision.':
+    'Je hebt al een aanvraag die op een beslissing wacht.',
   'Already checked in.': 'Al binnen.',
   'Fill in your details first.': 'Vul eerst je gegevens in.',
   'Online payments are not available yet. Pay with your tokens, or ask the organisers.':
@@ -1031,4 +1167,26 @@ export const nl: Record<string, string> = {
   'Each side is its own page, the size of a bank card. Choose your card printer, or save as PDF.':
     'Elke kant is een eigen pagina op bankkaartformaat. Kies je kaartprinter, of bewaar als PDF.',
   'Design both sides of the card.': 'Ontwerp beide kanten van de kaart.',
+  Platform: 'Platform',
+  Requests: 'Aanvragen',
+  Answered: 'Beantwoord',
+  Approved: 'Goedgekeurd',
+  Denied: 'Geweigerd',
+  Deny: 'Weigeren',
+  Suspend: 'Opschorten',
+  Suspended: 'Opgeschort',
+  Unsuspend: 'Opschorting opheffen',
+  Reason: 'Reden',
+  Administrator: 'Beheerder',
+  'No requests waiting.': 'Geen aanvragen in afwachting.',
+  'About {count} events a year': 'Ongeveer {count} evenementen per jaar',
+  'Deny {name}?': '{name} weigeren?',
+  'Suspend {name}?': '{name} opschorten?',
+  'Reason (they will read this)': 'Reden (de aanvrager leest dit)',
+  'Add a staff member': 'Medewerker toevoegen',
+  'Add staff member': 'Medewerker toevoegen',
+  'Default administrator': 'Standaardbeheerder',
+  'This organisation is currently unavailable': 'Deze organisatie is momenteel niet beschikbaar',
+  'Requested on {date}': 'Aangevraagd op {date}',
+  'Created on {date}': 'Aangemaakt op {date}',
 }
